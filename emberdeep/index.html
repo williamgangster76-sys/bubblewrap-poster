@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Emberdeep">
+<meta name="theme-color" content="#0d0a14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>Emberdeep</title>
 <meta name="claude:search" content="Emberdeep: an original pixel-art dungeon crawler you play sideways on a phone, left thumb to move and right thumb to fight, or with a keyboard. Roll, shoot, drink potions and level up through 18 floors in six areas on a level map: crypt, mushroom hollow, forge, ice cavern, desert tomb and starry void. Five heroes with their own abilities, rescued helpers, weapon and armor upgrades, ten monsters, six bosses, eighteen weapons and eight suits of armor, with traps, shrines and treasure rooms. Original music for every area and boss, played live in the browser.">
 <style>
@@ -14,10 +22,12 @@
 html,body{margin:0;height:100%;background:var(--void);overflow:hidden;overscroll-behavior:none}
 canvas{display:block;position:fixed;left:0;top:0;transform-origin:0 0;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:none}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="Emberdeep game"></canvas>
+<div id="safe"></div>
 <script>
 'use strict';
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -1554,9 +1564,10 @@ addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() :
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; for (const k in held) held[k] = 0; joy.id = null; joy.x = joy.y = 0; ptr.clear(); });
 
 function resize() {
-  const sw = innerWidth || 480, sh = innerHeight || 320;
+  const sw = innerWidth || 480, sh = innerHeight || 320, q = getComputedStyle(document.getElementById('safe')), pad = k => parseFloat(q['padding' + k]) || 0;
   turned = touch && sh > sw; // always play sideways on a phone, even with rotation locked
-  const w = turned ? sh : sw, h = turned ? sw : sh;
+  const a = turned ? pad('Top') : pad('Left'), z = turned ? pad('Bottom') : pad('Right'), w = (turned ? sh : sw) - a - z, h = turned ? sw : sh; // stay clear of the notch and the home bar
+  cv.style.left = turned ? '0' : a + 'px'; cv.style.top = turned ? a + 'px' : '0';
   SC = Math.max(1, Math.round(Math.min(w, h) / 195));
   if (SC > 2 && w > h) SC = Math.max(2, Math.min(SC, Math.floor(w / 330))); // keep room for side by side menus
   VW = Math.ceil(w / SC); VH = Math.ceil(h / SC);
@@ -1571,7 +1582,11 @@ function resize() {
     { id: 'ab', x: VW - 72, y: VH - 105, r: 16 }];
   const k = Math.min([0.85, 1, 1.2][OPT.size], Math.max(0.85, (VH - 38) / 121)); for (const b of BTN) { b.x = Math.round(VW - (VW - b.x) * k); b.y = Math.round(VH - (VH - b.y) * k); b.r = Math.round(b.r * k); if (OPT.left) b.x = VW - b.x; }
 }
-addEventListener('resize', resize);
+addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
+// on its own web address the game can live on the home screen and play offline
+const hosted = /^https?:$/.test(location.protocol) && !window.claude && 'serviceWorker' in navigator, asApp = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+if (hosted) { navigator.serviceWorker.register('sw.js').catch(() => {}); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
+const tipApp = hosted && !asApp && /iPhone|iPad|iPod/.test(navigator.userAgent);
 
 /* ---------- update ---------- */
 function update(dt) {
@@ -1958,7 +1973,7 @@ function drawTitle() {
   if (!touch && wide()) text('ARROWS AND ENTER', cx, top + 136, '#9aa3ad', 1, true);
 }
 function render() {
-  if (state === 'title') { drawTitle(); drawMenuList(); drawSnd(); return; }
+  if (state === 'title') { drawTitle(); drawMenuList(); drawSnd(); if (tipApp) text('INSTALL: TAP SHARE, THEN ADD TO HOME SCREEN', VW >> 1, 1, '#8fe0ea', 1, true); return; }
   if (MENUS.includes(state) && !inGame()) { drawTitle(); drawMenu(); return; }
   if (state === 'hero') { drawHeroes(); drawBack(); drawSnd(); return; }
   if (state === 'map') { drawMap(); drawBack(); drawSnd(); return; }
