@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Emberdeep</title>
-<meta name="claude:search" content="Emberdeep is an original 2D pixel-art dungeon crawler for phones. You steer a cloaked hero with a thumb stick, slash and shoot monsters, open chests to find ten different weapons such as daggers, a maul, a pike and a frost wand, pick upgrades when you level up, and descend floor after floor to fight the Cinder King. Everything is drawn in chunky pixels across three areas: a torch-lit crypt, a hollow of glowing mushrooms and a lava-cracked forge. Also called an action RPG, hack and slash, or roguelite.">
+<meta name="claude:search" content="Emberdeep is an original 2D pixel-art dungeon crawler for phones. You steer a cloaked hero with a thumb stick, slash and shoot monsters, open chests to find ten different weapons such as daggers, a maul, a pike and a frost wand, pick upgrades when you level up, and descend floor after floor through ten kinds of monster and four bosses, such as the Hollow Bishop and the Cinder King. Everything is drawn in chunky pixels across three areas: a torch-lit crypt, a hollow of glowing mushrooms and a lava-cracked forge. Also called an action RPG, hack and slash, or roguelite.">
 <style>
 :root{
   /* one visual world: a dark dungeon lit by the hero's lantern; the whole page is the game canvas */
@@ -227,17 +227,110 @@ function rockFrame(big, mode, k) { // golem, and the Cinder King at a larger siz
     }
   });
 }
+function shadeFrame(k, reach) { // crypt: a ghost that drifts through walls
+  return bake('shade' + k + reach, 32, px => {
+    const ph = k / 8 * 6.2832;
+    for (let x = -5; x < 5; x++) { const d = Math.round(Math.sin(ph + x * 1.1) * 1.5); px(x < -2 ? '#7c8cc4' : '#a9b8e6', x, -12, 1, 10 + d); }
+    px('#a9b8e6', -4, -15, 8, 3); px('#d3dcf7', -3, -17, 6, 2); px('#d3dcf7', -4, -15, 2, 4); px('#1d2040', -2, -14, 6, 5); px('c', -1, -12, 1, 2); px('c', 2, -12, 1, 2); if (reach) px('c', 0, -10, 2, 1);
+    px('#d3dcf7', 4, reach ? -11 : -8, reach ? 5 : 3, 2); px('#7c8cc4', -7, reach ? -10 : -7, 3, 2);
+  });
+}
+function crawlerFrame(k, low) { // crypt: pouncing spider
+  return bake('crawl' + k + low, 32, px => {
+    const y = low ? -5 : -7;
+    for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const u = Math.sin(k / 4 * 6.2832 + i * 1.6 + (sd > 0 ? 1.5 : 0)), x = sd * (4 + i * 0.6), fx = sd * (8 - Math.abs(i - 1.5)) + u * 1.4;
+      px('#8a6a9c', sd > 0 ? 3 : -5, y + 1 + i * 0.5, 2, 1); px('#8a6a9c', x + sd * 1.5, y - 1 + i * 0.6, 1, 2); px('#6a4a7c', fx, y + 1 + i, 1, -y - 2 - (i < 2 ? 1 : 0) - Math.max(0, u));
+    }
+    px('#4d3560', -6, y - 2, 6, 5); px('#6a4a7c', -5, y - 3, 4, 1); px('r', -4, y - 1, 2, 2); px('#5c4270', -1, y - 1, 5, 4); px('r', 1, y, 1, 1); px('r', 3, y, 1, 1); px('r', 2, y - 1, 1, 1); px('w', 2, y + 3); px('w', 4, y + 2);
+  });
+}
+function sporeFrame(k, swell) { // hollow: walking mushroom
+  return bake('spore' + k + swell, 32, px => {
+    const a = Math.sin(k / 8 * 6.2832), b = Math.round(Math.abs(a)), w = swell ? 1 : 0;
+    px('#b59a78', -3 + a, -2 - Math.max(0, a) * 2, 2, 2); px('#b59a78', 1 - a, -2 - Math.max(0, -a) * 2, 2, 2);
+    px('#ecdcb8', -3, -8 - b, 6, 6); px('#c9b38c', -3, -8 - b, 2, 6); px('k', 0, -6 - b, 1, 2); px('k', 2, -6 - b, 1, 2); if (w) px('k', 0, -4 - b, 3, 1);
+    const y = -11 - b - w; px('#b03a62', -7 - w, y, 14 + w * 2, 3); px('#d4537c', -6 - w, y - 2, 12 + w * 2, 2); px('#d4537c', -4 - w, y - 4, 8 + w * 2, 2); px('#ee86a4', -3, y - 4, 4, 1); px('w', -4, y - 1, 2, 2); px('w', 2, y - 3, 2, 2); px('w', 4, y, 2, 1); px('#7a2747', -6, y + 3, 12, 1);
+  });
+}
+function brambleFrame(k, open) { // hollow: rooted plant that spits seeds
+  return bake('bram' + k + open, 32, px => {
+    const sw = Math.round(Math.sin(k / 8 * 6.2832) * 1.4);
+    px('#3c6b35', -6, -2, 4, 2); px('#4f8a42', 2, -3, 5, 2); px('#4f8a42', -8, -4, 3, 2); px('#3c6b35', 6, -5, 2, 2);
+    for (let i = 0; i < 6; i++) px(i % 2 ? '#4f8a42' : '#6cae54', -1 + Math.round(sw * i / 6), -3 - i, 2, 1);
+    const x = sw, y = -9; px('#c9477a', x - 6, y - 5, 2, 5); px('#c9477a', x + 4, y - 6, 2, 3); px('#c9477a', x - 3, y - 9, 6, 2);
+    px('#5f9a4a', x - 5, y - 7, 9, 7); px('#86c265', x - 4, y - 8, 6, 2); px('y', x, y - 6, 1, 1);
+    const m = open ? 4 : 1; px('#4a1830', x + 1, y - 3 - (open ? 1 : 0), 5, m); px('w', x + 2, y - 3 - (open ? 1 : 0)); px('w', x + 4, y - 3 - (open ? 1 : 0)); if (open) { px('w', x + 3, y - 1); px('w', x + 5, y - 1); }
+  });
+}
+function impFrame(k, cast) { // forge: winged fire thrower
+  return bake('imp' + k + cast, 32, px => {
+    const u = Math.round(Math.sin(k / 8 * 6.2832) * 3);
+    for (const sd of [-1, 1]) for (let i = 0; i < 5; i++) px(i % 2 ? '#7a2420' : '#99342a', sd > 0 ? 3 + i : -4 - i, -10 - Math.round(u * i * 0.35), 1, 4 - (i >> 1));
+    px('#c9452f', -3, -8, 6, 5); px('#e0694a', -1, -7, 3, 3); px('#c9452f', -2, -3, 1, 2); px('#c9452f', 1, -3, 1, 2); px('#99342a', -5, -4, 2, 1); px('#99342a', -6, -6, 1, 2); px('o', -7, -7, 2, 1);
+    px('#c9452f', -4, -14, 8, 6); px('#e0694a', -3, -14, 5, 1); px('w', -4, -16, 1, 2); px('w', 3, -16, 1, 2); px('y', -1, -12, 2, 2); px('y', 2, -12, 1, 2); px('k', 0, -11); px('k', 2, -11); px('k', -1, -9, 4, 1);
+    if (cast) { px('#c9452f', 3, -12, 2, 5); px('o', 3, -16, 4, 4); px('y', 4, -15, 2, 2); } else { px('#c9452f', 3, -7, 3, 2); px('o', 5, -9, 2, 2); }
+  });
+}
+function bugFrame(k, hot) { // forge: beetle with a short fuse
+  return bake('bug' + k + hot, 32, px => {
+    const w = hot, u = Math.sin(k / 4 * 6.2832);
+    for (let i = 0; i < 3; i++) { px('#6a5a5e', -5 + i * 4 + (i % 2 ? u : -u), -2, 1, 2); }
+    px('#3a2c33', -6 - w, -8 - w, 11 + w * 2, 7 + w); px('#55424a', -4 - w, -9 - w, 7 + w * 2, 1); px('#55424a', -5 - w, -8 - w, 4, 1); px('#2a1f25', 4, -5, 4, 4); px('y', 6, -4);
+    const c = hot ? '#ffc043' : '#e0592a'; px(c, -1, -8 - w, 1, 7 + w); px(c, -4, -5, 3, 1); px(c, 0, -6, 3, 1); px(c, -3, -3, 2, 1); px(c, 2, -3, 2, 1); if (hot) { px('w', -2, -6, 3, 3); }
+  });
+}
+function bishopFrame(k, cast) { // crypt boss
+  return bake('bishop' + k + cast, 64, px => {
+    const ph = k / 8 * 6.2832;
+    px('#8a6a3c', 11, -34, 1, 31); px('y', 9, -38, 5, 5); px('#c592ec', 10, -37, 3, 3); px('w', 11, -36);
+    for (let x = -10; x < 10; x++) { const e = Math.abs(x + 0.5), top = -20 + Math.max(0, e - 6) * 2.2, d = Math.round(Math.sin(ph + x * 0.7) * 1.6); px(x < -4 ? '#36224f' : x > 6 ? '#4b2f6b' : '#5d3b82', x, top, 1, -top - 2 + d); }
+    px('#e6dcc8', -2, -19, 5, 16 + Math.round(Math.sin(ph))); px('#c9b98f', 2, -19, 1, 16); for (let i = 0; i < 3; i++) px('y', -1, -16 + i * 5, 3, 1), px('y', 0, -17 + i * 5, 1, 3);
+    px('#7a52a8', -8, -22, 16, 3); px('y', -8, -19, 16, 1);
+    if (cast) { px('#5d3b82', -14, -30, 4, 10); px('#7a52a8', -15, -30, 6, 2); px('w', -14, -34, 3, 4); px('#c592ec', -14, -37, 3, 2); px('#5d3b82', 8, -28, 4, 7); px('w', 10, -30, 3, 2); }
+    else { px('#5d3b82', -12, -19, 5, 8); px('#36224f', -12, -12, 5, 2); px('w', -11, -10, 3, 2); px('#5d3b82', 7, -19, 5, 6); px('w', 10, -15, 3, 2); }
+    px('w', -4, -29, 9, 6); px('#c9c0b0', -4, -29, 2, 6); px('w', -2, -23, 6, 1); px('k', -2, -27, 2, 3); px('k', 2, -27, 2, 3); px(cast ? 'w' : '#c592ec', -1, -26); px(cast ? 'w' : '#c592ec', 3, -26); px('k', -1, -23); px('k', 1, -23); px('k', 3, -23);
+    for (let i = 0; i < 9; i++) px(i < 2 ? 'y' : '#e6dcc8', -5 + Math.max(0, i - 3) * 0.8, -30 - i, 11 - Math.max(0, i - 3) * 1.6, 1); px('y', 0, -37, 1, 6); px('y', -1, -35, 3, 1);
+  });
+}
+function rootmawFrame(q, open) { // hollow boss: q is -1 stretched, 0 resting, 1 breathing, 2 flattened
+  return bake('maw' + q + open, 64, px => {
+    const H = 21 - q * 4, W = 32 + q * 3;
+    px('#35603a', -W / 2 - 2, -5, 8, 5); px('#35603a', W / 2 - 6, -5, 8, 5); px('#4f8a4a', -W / 2 - 2, -6, 6, 2); px('#4f8a4a', W / 2 - 4, -6, 6, 2);
+    for (let y = 0; y < H; y++) { const hw = Math.round(W / 2 * Math.sqrt(1 - Math.pow(y / H, 3))); px(y < 3 ? '#35603a' : '#4f8a4a', -hw, -1 - y, hw * 2); if (y > H - 4) px('#74b35c', -hw + 1, -1 - y, hw); }
+    px('#b9c27a', -9 - q, -7, 18 + q * 2, 5); for (const [x, y] of [[-12, 0.6], [9, 0.7], [-6, 0.85], [11, 0.45], [-14, 0.4]]) px('#86c265', x, -H * y, 2, 2);
+    const my = -Math.round(H * 0.5), mh = open ? 7 : 2; px('#3a1228', -11, my - (open ? 2 : 0), 22, mh); for (let i = 0; i < 6; i++) { px('w', -10 + i * 4, my - (open ? 2 : 0), 2, open ? 2 : 1); if (open) px('w', -8 + i * 4, my + 3, 1, 2); } if (open) px('#d4537c', -4, my + 2, 9, 2);
+    for (const x of [-11, 5]) { px('#4f8a4a', x, -H - 2, 7, 5); px('y', x + 1, -H - 1, 5, 3); px('k', x + 3, -H - 1, 2, 3); }
+    const fy = -H - 3; px('#3c6b35', -1, fy - 1, 2, 4); px('#ee86a4', -5, fy - 5, 4, 3); px('#ee86a4', 1, fy - 5, 4, 3); px('#d4537c', -2, fy - 8, 4, 3); px('#d4537c', -3, fy - 3, 6, 2); px('y', -1, fy - 5, 2, 2);
+  });
+}
+const WYRM = {
+  head: mk(['hh......hhh...........', '.hhmmm....hhh.........', '...mmwwwwwwm.h........', '..mwwwwwwwwwwwm.......', '.mwwwkkkkwwwwwwwwwwm..', '.mwwkkcckwwwwwwwwkwwm.', '.mwwkkcckwwwwwwwwwwwwm', '.mmwwkkkwwwwwwwwwwwwwm', '..mmmwwwwmwkwmwkwmwkw.', '...amkkkkkkwkkkwkkkw..', '...ammkkkkkkkkkkkk....', '....ammwkwwkwwkww.....', '.....aammmmmmmmmm.....'], { a: '#5f7f9a', m: '#a9c8d8', w: '#e8f4f6', h: '#7fa0b8' }),
+  seg: mk(['....aa...', '....mm...', '..mmmmm..', 'ammwwwwma', 'mmwwccwwm', 'ammwwwwma', '..mmmmm..', '....mm...', '....aa...'], { a: '#5f7f9a', m: '#a9c8d8', w: '#e8f4f6' }) };
+const wyrmHead = a => rotated('wyrmh', WYRM.head, 8, 6, a, Math.cos(a) < 0, true), wyrmSeg = a => rotated('wyrms', WYRM.seg, 4.5, 4.5, a, false, true);
+
 // which frame a monster shows right now, and how far off the ground it is
 function enemyPose(e) {
   const k = Math.floor(e.walk) & 7;
   if (e.type === 'slime') { if (!e.awake) return [slimeFrame(Math.sin(time * 2 + e.t) > 0 ? 1 : 0, 0, true), 0]; const u = Math.abs(Math.sin(e.t * 5)); return [slimeFrame(u < 0.18 ? 3 : u < 0.36 ? 1 : u < 0.8 ? -2 : 0, 1, false), Math.round(Math.max(0, u - 0.18) * 8)]; }
   if (e.type === 'bat') { if (!e.awake) return [batFrame(-3, true), 1 + Math.round(Math.sin(time * 1.5 + e.t))]; const u = Math.sin(e.t * 15); return [batFrame(Math.round(u * 3), false), Math.round(6 - u * 2)]; }
   if (e.type === 'archer') return [boneFrame(e.mv > 0.1 ? k : 0, e.hit > 0 || e.atkT > 0 ? 1 : 0), 0];
+  const now = e.awake ? e.t : time + e.t, f8 = r => Math.floor(now * r) & 7;
+  if (e.type === 'shade') return [shadeFrame(f8(9), e.st ? 1 : 0), 2 + Math.round(Math.sin(now * 3) * 1.5)];
+  if (e.type === 'crawler') return [crawlerFrame(e.mv > 0.1 ? Math.floor(e.walk * 1.5) & 3 : 0, e.st === 1 || !e.awake ? 1 : 0), e.st === 2 ? Math.round(Math.sin(clamp(e.w / 0.32, 0, 1) * 3.14) * 9) : 0];
+  if (e.type === 'spore') return [sporeFrame(e.mv > 0.1 ? k : 0, e.st === 1 || e.atkT > 0 ? 1 : 0), 0];
+  if (e.type === 'bramble') return [brambleFrame(f8(5), e.st === 1 || e.atkT > 0 ? 1 : 0), 0];
+  if (e.type === 'imp') return e.awake ? [impFrame(f8(18), e.cd < 0.4 ? 1 : 0), 6 + Math.round(Math.sin(now * 5) * 2)] : [impFrame(6, 0), 0];
+  if (e.type === 'bug') return [bugFrame(e.mv > 0.1 ? Math.floor(e.walk * 1.5) & 3 : 0, e.st === 1 ? 1 : 0), 0];
+  if (e.type === 'bishop') return [bishopFrame(f8(8), e.awake && (e.cd < 0.55 || e.atkT > 0) ? 1 : 0), 4 + Math.round(Math.sin(now * 2.4) * 2)];
+  if (e.type === 'rootmaw') return e.air ? [rootmawFrame(-1, 0), Math.round(Math.sin(clamp(1 - e.w / 0.75, 0, 1) * 3.14) * 46)] : [rootmawFrame(e.st === 1 || e.land > 0 ? 2 : Math.sin(now * 3) > 0 ? 1 : 0, e.atkT > 0 || (e.awake && e.cd < 0.5) ? 1 : 0), 0];
+  if (e.type === 'wyrm') return [wyrmHead(e.dir), 5];
   const big = e.type === 'boss', idle = Math.floor(time * 6) & 7;
   const mode = e.atkT > 0 ? 'slam' : e.st === 1 || (big && e.awake && e.cd < 0.55) ? 'up' : e.st === 2 ? 'charge' : 'walk';
   return [rockFrame(big, mode, mode === 'walk' ? (e.mv > 0.1 ? k : 0) : idle), 0];
 }
-const TALL = { slime: 11, bat: 20, archer: 19, golem: 17, boss: 32 };
+const TALL = { slime: 11, bat: 20, archer: 19, golem: 17, boss: 32, shade: 20, crawler: 11, spore: 18, bramble: 20, imp: 18, bug: 11, bishop: 40, rootmaw: 32, wyrm: 14 };
+const HUES = { slime: '#6cc04f', bat: '#a468d8', archer: '#d5dae0', golem: '#5c6470', boss: '#f08a3c', shade: '#a9b8e6', crawler: '#6a4a7c', spore: '#d4537c', bramble: '#6cae54', imp: '#c9452f', bug: '#e0592a', bishop: '#a468d8', rootmaw: '#6cae54', wyrm: '#8fe0ea' };
 
 /* ---------- 3x5 pixel font ---------- */
 const FONT = {}; {
@@ -438,7 +531,7 @@ const STAIRS = { open: mkStairs(true), shut: mkStairs(false) };
 let VW = 200, VH = 200, SC = 2, BTN = [];
 let state = 'title', run = null, P = null, map, rooms, enemies = [], shots = [], picks = [], parts = [], texts = [], chests = [];
 let exit = null, boss = null, seen, mini, mctx, tiles = null;
-let rings = [], ghosts = [], motes = [], freeze = 0, flash = 0, flashC = '', iris = 1, corpses = [], cam = { x: 0, y: 0 }, hpLag = 100;
+let rings = [], ghosts = [], motes = [], freeze = 0, flash = 0, flashC = '', iris = 1, corpses = [], zones = [], arena = null, bossT = 0, cam = { x: 0, y: 0 }, hpLag = 100;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let shake = 0, time = 0, banner = 0, uiLock = 0, offer = null, choices = [], best = 0, muted = false;
 
@@ -447,7 +540,20 @@ const ED = {
   bat:    { hp: 12,  dmg: 6,  sp: 58, r: 3, hr: 5,  xp: 2 },
   archer: { hp: 20,  dmg: 9,  sp: 36, r: 4, hr: 6,  xp: 3 },
   golem:  { hp: 90,  dmg: 18, sp: 24, r: 6, hr: 9,  xp: 8 },
-  boss:   { hp: 260, dmg: 13, sp: 22, r: 7, hr: 15, xp: 40 } };
+  boss:   { hp: 400, dmg: 13, sp: 22, r: 7, hr: 15, xp: 40 },
+  shade:    { hp: 17, dmg: 8,  sp: 30, r: 4, hr: 6, xp: 3, ghost: true },
+  crawler:  { hp: 15, dmg: 7,  sp: 44, r: 4, hr: 6, xp: 2 },
+  spore:    { hp: 24, dmg: 8,  sp: 30, r: 4, hr: 6, xp: 3 },
+  bramble:  { hp: 30, dmg: 8,  sp: 0,  r: 5, hr: 7, xp: 4, root: true },
+  imp:      { hp: 18, dmg: 9,  sp: 42, r: 4, hr: 6, xp: 3 },
+  bug:      { hp: 16, dmg: 13, sp: 62, r: 4, hr: 6, xp: 3 },
+  bishop:   { hp: 260, dmg: 12, sp: 30, r: 7, hr: 12, xp: 40 },
+  rootmaw:  { hp: 340, dmg: 13, sp: 0,  r: 8, hr: 16, xp: 40 },
+  wyrm:     { hp: 620, dmg: 12, sp: 60, r: 6, hr: 9,  xp: 40, ghost: true } };
+// one boss every third floor, in this order, then round again
+const BOSSES = { bishop: 'THE HOLLOW BISHOP', rootmaw: 'OLD ROOTMAW', boss: 'THE CINDER KING', wyrm: 'THE GLOOMWYRM' };
+const BOSS_GLOW = { bishop: '170,90,255', rootmaw: '120,230,90', boss: '255,90,30', wyrm: '90,210,255' };
+const HEX = ['#6a35a8', '#b06ae8', '#f0dcff'], SEED = ['#35703a', '#86c265', '#f0ffc0'], COLD = ['#2c6f9a', '#8fe0ea', '#ffffff'];
 // dmg and cd multiply the hero's own stats; range is in pixels; arc is half the swing, in radians
 const WEAPONS = {
   sword:    { name: 'IRON SWORD',   kind: 'melee', dmg: 1,    cd: 1,    range: 24, arc: 1.2,  kb: 130, c: '#f7d354', d: 'A TRUSTY BLADE' },
@@ -523,16 +629,18 @@ function startFloor() {
     if (Math.random() < 0.5) { goX(); goY(); } else { goY(); goX(); }
     dig(x, y);
   }
-  enemies = []; shots = []; picks = []; parts = []; texts = []; chests = []; boss = null;
+  enemies = []; shots = []; picks = []; parts = []; texts = []; chests = []; boss = null; zones = []; bossT = 0;
   P = { x: rcx(St) * TS + 8, y: rcy(St) * TS + 8, r: 4, fx: 1, fy: 0, face: 1, atk: 0, swing: 0, sa: 0, roll: 0, rollcd: 0, inv: 1, pot: 0, bowcd: 0, walk: 0, rdx: 1, rdy: 0, vx: 0, vy: 0, an: 0, anD: 1, side: 1, aim: 0, ba: 0, hurtT: 0, drink: 0, dt: 0 };
   exit = { x: rcx(E) * TS + 8, y: rcy(E) * TS + 8, open: !bossF };
-  const pool = ['slime', 'slime', 'bat'];
-  if (f >= 2) pool.push('archer', 'bat');
-  if (f >= 3) pool.push('archer');
-  if (f >= 4) pool.push('golem');
+  // each area has its own monsters; past the third area they all mix
+  const area = ((f - 1) / 3) | 0, deep = (f - 1) % 3;
+  const pool = area === 0 ? ['slime', 'slime', 'bat', 'crawler', ...(deep > 0 ? ['archer', 'crawler', 'shade'] : []), ...(deep > 1 ? ['archer', 'shade'] : [])]
+    : area === 1 ? ['spore', 'spore', 'bramble', 'slime', 'bat', ...(deep > 0 ? ['archer', 'golem', 'bramble'] : [])]
+    : area === 2 ? ['imp', 'imp', 'bug', 'bug', 'golem', 'bat', ...(deep > 0 ? ['archer', 'golem'] : [])]
+    : ['shade', 'crawler', 'archer', 'spore', 'bramble', 'imp', 'bug', 'golem'];
   rooms.forEach((r, i) => {
     if (!i) return;
-    if (bossF && r === E) { spawn('boss', exit.x, exit.y - 24); return; }
+    if (bossF && r === E) { arena = r; spawn(Object.keys(BOSSES)[(f / 3 - 1) % 4], exit.x, exit.y - 24); return; }
     const n = 2 + Math.floor(f * 0.7 + Math.random() * 2);
     for (let j = 0; j < n; j++) spawn(pool[ri(0, pool.length - 1)], ri(r.x + 1, r.x + r.w - 2) * TS + 8, ri(r.y + 1, r.y + r.h - 2) * TS + 8);
     if (i === 1 || Math.random() < 0.4) chests.push({ x: (r.x + 1) * TS + 8, y: (r.y + 1) * TS + 8, open: false, weapon: i === 1 || Math.random() < 0.25 });
@@ -547,13 +655,17 @@ function spawn(type, x, y) {
   const d = ED[type], m = 1 + 0.22 * (run.floor - 1);
   const e = { type, x, y, r: d.r, hr: d.hr, hp: Math.round(d.hp * m), max: Math.round(d.hp * m), dmg: Math.round(d.dmg * (1 + 0.12 * (run.floor - 1))),
     sp: d.sp, xp: d.xp, t: Math.random() * 9, cd: 1 + Math.random(), cd2: 6, kx: 0, ky: 0, hit: 0, awake: false, face: 1, st: 0, w: 0, ca: 0, burn: 0, slow: 0, walk: Math.random() * 8, mv: 0, atkT: 0, alert: 0, born: run && state === 'play' ? 0.45 : 0, dead: false };
-  enemies.push(e); if (type === 'boss') boss = e; return e;
+  e.ghost = !!d.ghost; e.root = !!d.root; e.isBoss = !!BOSSES[type]; e.turn = 0; e.land = 0; e.air = false; e.dir = 1.57; e.fade = 1;
+  if (type === 'wyrm') { e.trail = []; e.segs = Array.from({ length: 11 }, () => ({ x, y, dir: 1.57 })); }
+  enemies.push(e); if (e.isBoss) boss = e; return e;
 }
 
 /* ---------- collision ---------- */
 function solid(x, y) { const tx = x >> 4, ty = y >> 4; return tx < 0 || ty < 0 || tx >= MW || ty >= MH || map[ty * MW + tx] === 1; }
 function blocked(x, y, r) { return solid(x - r, y - r) || solid(x + r, y - r) || solid(x - r, y + r) || solid(x + r, y + r); }
 function move(e, dx, dy) {
+  if (e.root) return;
+  if (e.ghost) { e.x = clamp(e.x + dx, 24, MW * TS - 24); e.y = clamp(e.y + dy, 24, MH * TS - 24); return; }
   if (!blocked(e.x + dx, e.y, e.r)) e.x += dx;
   if (!blocked(e.x, e.y + dy, e.r)) e.y += dy;
 }
@@ -563,9 +675,23 @@ function burst(c) {
   shatter(c.img, c.x, c.y, c.big ? 130 : 65); splat(c.x, c.y - 4, c.hue, c.big ? 50 : 14); ring(c.x, c.y - 6, c.big ? 70 : c.hr + 9, c.hue, c.big ? 0.7 : 0.25);
   if (c.big) { ring(c.x, c.y - 6, 110, '#f7d354', 1); sparks(c.x, c.y - 10, 0, 50, '#f7d354', 220, 3.15); screenFlash('#ffe2a0', 0.8); shake = 10; sfx(60, 0.6, 'sawtooth', 0.08, -25); }
 }
+// the part of a monster closest to a point (only the wyrm has more than one)
+function part(e, x, y) {
+  if (!e.segs) return e;
+  let b = e, bd = Math.hypot(e.x - x, e.y - y); for (const g of e.segs) { const d = Math.hypot(g.x - x, g.y - y); if (d < bd) { bd = d; b = g; } } return b;
+}
+function eshot(x, y, a, sp, dmg, hue, t = 3) { shots.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: dmg | 0, pl: false, t, fire: true, hue }); }
+// marked ground: a blast hits once when its timer runs out, spores hang around
+function zone(kind, x, y, r, delay, dmg, o = {}) { zones.push({ kind, x, y, r, delay, max: delay, life: kind === 'spore' ? 1.8 : 0, dmg, ...o }); }
+function boom(z) {
+  const c = z.c || '#f08a3c'; ring(z.x, z.y, z.r + 4, c, 0.3); ring(z.x, z.y, z.r * 0.6, '#fffaf0', 0.2); sparks(z.x, z.y, 0, Math.round(z.r * 0.9), c, z.r * 7, 3.15); puff(z.x, z.y, '#8b7ba6', 6, 50);
+  shake = Math.max(shake, z.r > 20 ? 6 : 3); sfx(90, 0.2, 'sawtooth', 0.05, -45); splat(z.x, z.y, '#1a1423', 12);
+  if (Math.hypot(P.x - z.x, P.y - z.y) < z.r + 2) hurt(z.dmg);
+  if (z.all) for (const e of enemies) if (!e.dead && e !== z.from && Math.hypot(e.x - z.x, e.y - z.y) < z.r + e.hr) hitE(e, 30, Math.atan2(e.y - z.y, e.x - z.x), 160);
+}
 function nearest(maxd) {
   let b = null, bd = maxd;
-  for (const e of enemies) { const d = Math.hypot(e.x - P.x, e.y - P.y) - e.hr; if (!e.dead && d < bd) { bd = d; b = e; } }
+  for (const e of enemies) { if (e.dead || e.air || e.fade < 0.3) continue; const q = part(e, P.x, P.y), d = Math.hypot(q.x - P.x, q.y - P.y) - e.hr; if (d < bd) { bd = d; b = q; } }
   return b;
 }
 function puff(x, y, c, n = 1, sp = 30) {
@@ -615,7 +741,7 @@ function melee() {
   }
   for (const e of enemies) {
     if (e.dead) continue;
-    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
+    const q = part(e, p.x, p.y), dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
     if (d < w.range + e.hr) {
       let da = Math.abs(Math.atan2(dy, dx) - a); if (da > Math.PI) da = 2 * Math.PI - da;
       if (da < w.arc || d < e.hr + 4) hitE(e, run.dmg * wpow(run.mw), w.arc > 3 ? Math.atan2(dy, dx) : a, w.kb, w);
@@ -637,13 +763,14 @@ function shoot() {
   sfx(700, 0.09, 'triangle', 0.05, -400);
 }
 function hitE(e, dmg, a, kb, w = {}) {
+  if (e.dead || e.air || e.fade < 0.3) return;
   const crit = Math.random() < run.crit + (w.crit || 0);
   dmg = Math.max(1, Math.round(dmg * (crit ? 2 : 1) * (0.85 + Math.random() * 0.3)));
   e.hp -= dmg; e.hit = 0.12; e.awake = true;
   if (w.burn) e.burn = w.burn;
   if (w.slow) e.slow = w.slow;
   if (w.heal) run.hp = Math.min(run.maxhp, run.hp + w.heal);
-  const k = e.type === 'boss' ? 0.12 : e.type === 'golem' ? 0.4 : 1;
+  const k = e.isBoss ? (e.type === 'boss' ? 0.12 : 0) : e.root ? 0 : e.type === 'golem' ? 0.4 : 1;
   e.kx = Math.cos(a) * kb * k; e.ky = Math.sin(a) * kb * k;
   texts.push({ x: e.x + ri(-4, 4), y: e.y - e.hr - 8, s: dmg, c: crit ? '#f7d354' : '#f4ede0', t: crit ? 0.8 : 0.6, big: crit });
   sparks(e.x - Math.cos(a) * e.hr * 0.5, e.y - Math.sin(a) * e.hr * 0.5, a, crit ? 12 : 6, crit ? '#f7d354' : w.c || '#f4ede0', crit ? 190 : 130);
@@ -654,15 +781,19 @@ function hitE(e, dmg, a, kb, w = {}) {
 function kill(e) {
   e.dead = true; run.kills++;
   if (run.leech) run.hp = Math.min(run.maxhp, run.hp + run.leech);
-  const hue = { slime: '#6cc04f', bat: '#a468d8', archer: '#d5dae0', golem: '#5c6470', boss: '#f08a3c' }[e.type], [img, z] = enemyPose(e);
-  corpses.push({ img: alt(img, e.face < 0), x: e.x, y: e.y + e.r + 2 - z, kx: e.kx, ky: e.ky, t: 0, life: e === boss ? 1.3 : 0.13, hue, hr: e.hr, big: e === boss });
+  const hue = HUES[e.type], [img, z] = enemyPose(e);
+  if (e.type === 'spore') zone('spore', e.x, e.y, 20, 0.35, e.dmg * 0.7 | 0);
+  if (e.segs) e.segs.forEach((g, i) => corpses.push({ img: wyrmSeg(g.dir), x: g.x, y: g.y + 8, kx: 0, ky: 0, t: 0, life: 0.15 + (e.segs.length - i) * 0.09, hue, hr: 6, big: false }));
+  corpses.push({ img: alt(img, e.face < 0 && e.type !== 'wyrm'), x: e.x, y: e.type === 'wyrm' ? e.y + 8 : e.y + e.r + 2 - z, kx: e.kx, ky: e.ky, t: 0, life: e === boss ? 1.3 : 0.13, hue, hr: e.hr, big: e === boss });
   if (e === boss) { screenFlash('#ffe2a0', 0.5); stop(0.14); }
   for (let i = 0; i < e.xp; i++) drop('shard', e.x, e.y);
   if (Math.random() < 0.14) drop('arrows', e.x, e.y);
   if (Math.random() < 0.07) drop('heart', e.x, e.y);
   sfx(160, 0.14, 'sawtooth', 0.04, -110);
   if (e === boss) {
-    boss = null; exit.open = true; shake = 10; dropWeapon(e.x, e.y); drop('heart', e.x, e.y); drop('heart', e.x, e.y); drop('arrows', e.x, e.y);
+    const [X, Y] = blocked(e.x, e.y, 6) || Math.hypot(e.x - exit.x, e.y - exit.y) < 20 ? [exit.x, exit.y + 30] : [e.x, e.y]; zones = [];
+    boss = null; exit.open = true; shake = 10; dropWeapon(X, Y); drop('heart', X, Y); drop('heart', X, Y); drop('arrows', X, Y);
+    for (const m of enemies) if (!m.dead) { m.hp = 0; kill(m); } // its followers fall with it
     texts.push({ x: e.x, y: e.y - 30, s: 'THE WAY OPENS', c: '#f7d354', t: 2.2 });
     for (const o of shots) if (!o.pl) o.t = 0;
   }
@@ -834,11 +965,19 @@ function update(dt) {
     if (!map[y * MW + x]) { mctx.fillStyle = '#8b7ba6'; mctx.fillRect(x, y, 1, 1); }
   }
 
+  // marked ground
+  for (const z of zones) {
+    if (z.delay > 0) { z.delay -= dt; if (z.delay <= 0 && z.kind === 'blast') boom(z); }
+    else if (z.kind === 'spore') { z.life -= dt; if (Math.random() < 0.5) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * z.r; parts.push({ x: z.x + Math.cos(a) * d, y: z.y + Math.sin(a) * d, vx: 0, vy: -12, t: 0.5, c: Math.random() < 0.5 ? '#d4e86a' : '#9ac04a', glow: true }); } if (p.roll <= 0 && Math.hypot(p.x - z.x, p.y - z.y) < z.r) hurt(z.dmg); }
+  }
+  zones = zones.filter(z => z.delay > 0 || (z.kind === 'spore' && z.life > 0));
+  bossT = Math.max(0, bossT - dt);
+
   // monsters
   for (const e of enemies) {
     if (e.dead) continue;
-    const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx);
-    if (!e.awake) { if (d < 105) { e.awake = true; e.alert = 0.6; if (e === boss) { shake = 8; ring(e.x, e.y, 60, '#f08a3c', 0.6); sfx(70, 0.5, 'sawtooth', 0.07, -30); } } else continue; }
+    const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx), near = part(e, p.x, p.y), dn = e.segs ? Math.hypot(p.x - near.x, p.y - near.y) : d;
+    if (!e.awake) { if (d < 105) { e.awake = true; e.alert = 0.6; if (e === boss) { shake = 8; bossT = 2.4; e.cd = 1.6; ring(e.x, e.y, 60, HUES[e.type], 0.6); sfx(70, 0.5, 'sawtooth', 0.07, -30); } } else continue; }
     e.t += dt; e.hit = Math.max(0, e.hit - dt); e.cd -= dt; e.slow = Math.max(0, e.slow - dt); e.atkT = Math.max(0, e.atkT - dt); e.alert = Math.max(0, e.alert - dt); e.born = Math.max(0, e.born - dt);
     const ox = e.x, oy = e.y;
     if (e.burn > 0) { // fire ticks twice a second
@@ -851,7 +990,7 @@ function update(dt) {
       }
     }
     if (e.slow > 0 && Math.random() < 0.2) puff(e.x, e.y, '#8fe0ea', 1, 15);
-    const chill = e.slow > 0 ? (e.type === 'boss' ? 0.75 : 0.5) : 1;
+    const chill = e.slow > 0 ? (e.isBoss ? 0.75 : 0.5) : 1;
     if (e.kx || e.ky) { move(e, e.kx * dt, e.ky * dt); e.kx *= 0.82; e.ky *= 0.82; if (Math.abs(e.kx) + Math.abs(e.ky) < 2) e.kx = e.ky = 0; }
     e.face = dx >= 0 ? 1 : -1;
     const go = (ang, sp) => move(e, Math.cos(ang) * sp * chill * dt, Math.sin(ang) * sp * chill * dt);
@@ -867,23 +1006,90 @@ function update(dt) {
       if (e.st === 0) { go(a, e.sp); if (e.cd <= 0 && d < 100) { e.st = 1; e.w = 0.5; } }
       else if (e.st === 1) { e.w -= dt; if (e.w <= 0) { e.st = 2; e.w = 0.45; e.ca = a; sfx(90, 0.3, 'sawtooth', 0.05); } }
       else { go(e.ca, 190); puff(e.x, e.y + 5, '#9aa3ad', 1, 25); e.w -= dt; if (e.w <= 0) { e.st = 0; e.cd = 2.4; } }
+    } else if (e.type === 'shade' || e.type === 'crawler') { // stalk, crouch, then pounce
+      const S1 = e.type === 'shade' ? { d: 72, w: 0.45, len: 0.42, sp: 150, cd: 2.6 } : { d: 62, w: 0.35, len: 0.32, sp: 175, cd: 2 };
+      if (e.st === 0) { if (e.type === 'shade') go(a + Math.sin(e.t * 1.3) * 0.5, e.sp); else if (Math.sin(e.t * 2.6) > -0.3) go(a + Math.sin(e.t * 3) * 0.7, e.sp); if (e.cd <= 0 && d < S1.d) { e.st = 1; e.w = S1.w; } }
+      else if (e.st === 1) { e.w -= dt; if (e.w <= 0) { e.st = 2; e.w = S1.len; e.ca = a; sfx(e.type === 'shade' ? 620 : 260, 0.15, 'triangle', 0.04, 200); } }
+      else { go(e.ca, S1.sp); e.w -= dt; if (e.type === 'shade' && Math.random() < 0.5) puff(e.x, e.y - 4, '#a9b8e6', 1, 10); if (e.w <= 0) { e.st = 0; e.cd = S1.cd; } }
+      if (e.type === 'shade') e.fade += ((e.st || d < 50 || e.hit > 0 ? 0.95 : 0.4) - e.fade) * dt * 5;
+    } else if (e.type === 'spore') { // swells, then lets out a cloud
+      if (e.st === 0) { go(a, e.sp); if (e.cd <= 0 && d < 38) { e.st = 1; e.w = 0.6; } }
+      else { e.w -= dt; if (e.w <= 0) { e.st = 0; e.cd = 4; e.atkT = 0.3; zone('spore', e.x, e.y, 24, 0.01, e.dmg); ring(e.x, e.y, 26, '#d4e86a', 0.3); sfx(210, 0.25, 'triangle', 0.05, -120); } }
+    } else if (e.type === 'bramble') {
+      if (e.st === 0) { if (e.cd <= 0 && d < 150) { e.st = 1; e.w = 0.45; } }
+      else { e.w -= dt; if (e.w <= 0) { e.st = 0; e.cd = 2.6; e.atkT = 0.25; for (let i = -1; i < 2; i++) eshot(e.x + Math.cos(a) * 5, e.y - 7 + Math.sin(a) * 5, a + i * 0.28, 85, e.dmg, SEED); sfx(420, 0.08, 'square', 0.03, -200); } }
+    } else if (e.type === 'imp') { // keeps away and lobs fire at where you stand
+      if (d < 58) go(a + 2.7, e.sp); else if (d > 100) go(a + Math.sin(e.t * 2) * 0.6, e.sp); else go(a + 1.57 * (Math.sin(e.t * 0.7) > 0 ? 1 : -1), e.sp * 0.7);
+      if (e.cd <= 0 && d < 150) { e.cd = 2.8; e.atkT = 0.3; zone('blast', p.x + ri(-5, 5), p.y + ri(-5, 5), 17, 1, e.dmg, { lob: [e.x, e.y - 12] }); sfx(360, 0.2, 'triangle', 0.04, 300); }
+    } else if (e.type === 'bug') { // runs in and blows up, hurting other monsters too
+      if (e.st === 0) { go(a + Math.sin(e.t * 6) * 0.3, e.sp); if (d < 22) { e.st = 1; e.w = 0.65; zone('blast', e.x, e.y, 25, 0.65, e.dmg, { all: true, from: e, bug: e }); sfx(700, 0.6, 'square', 0.025, 700); } }
+      else { e.w -= dt; if (e.w <= 0) { kill(e); continue; } }
+    } else if (e.type === 'bishop') {
+      const rage = e.hp < e.max / 3;
+      if (e.st === 3) { // fades away and steps out of the dark somewhere else
+        e.w -= dt; e.fade = Math.max(0, e.fade - dt * 3);
+        if (e.w <= 0) {
+          for (let i = 0; i < 20; i++) { e.x = ri(arena.x + 1, arena.x + arena.w - 2) * TS + 8; e.y = ri(arena.y + 2, arena.y + arena.h - 2) * TS + 8; if (Math.hypot(e.x - p.x, e.y - p.y) > 60) break; }
+          e.st = 0; e.cd = 1.5; e.atkT = 0.4; ring(e.x, e.y, 40, '#b06ae8', 0.4); const off = Math.random() * 6; for (let i = 0; i < 8; i++) eshot(e.x, e.y - 10, off + i / 8 * 6.283, 62, e.dmg * 0.7, HEX); sfx(500, 0.25, 'triangle', 0.05, -300);
+        }
+      } else {
+        e.fade = Math.min(1, e.fade + dt * 4);
+        if (d < 55) go(a + 3.14, e.sp); else if (d > 95) go(a, e.sp); else go(a + 1.57, e.sp * 0.8);
+        if (e.cd <= 0) {
+          const t = e.turn++ % 3; e.atkT = 0.4; e.cd = rage ? 1.7 : 2.3;
+          if (t === 0) { const n = rage ? 3 : 2; for (let i = -n; i <= n; i++) eshot(e.x, e.y - 12, a + i * 0.24, 88, e.dmg * 0.8, HEX); sfx(300, 0.2, 'sawtooth', 0.04, 260); }
+          else if (t === 1) { e.st = 3; e.w = 0.6; ring(e.x, e.y - 8, 24, '#b06ae8', 0.4); sfx(240, 0.4, 'triangle', 0.05, 400); }
+          else if (enemies.length < 5) { for (let i = 0; i < 2; i++) { const m = spawn(i ? 'shade' : 'crawler', clamp(e.x + (i ? 22 : -22), (arena.x + 1) * TS, (arena.x + arena.w - 1) * TS), clamp(e.y + 10, (arena.y + 1) * TS, (arena.y + arena.h - 1) * TS)); m.awake = true; m.hp = m.max = Math.ceil(m.max * 0.6); ring(m.x, m.y, 14, '#b06ae8', 0.4); } sfx(110, 0.4, 'triangle', 0.06, 90); }
+        }
+      }
+    } else if (e.type === 'rootmaw') {
+      const rage = e.hp < e.max / 3; e.land = Math.max(0, e.land - dt);
+      if (e.st === 1) { // crouch: the landing spot is already marked
+        e.w -= dt; if (e.w <= 0) { e.st = 2; e.air = true; e.w = 0.75; puff(e.x, e.y + 6, '#8b7ba6', 12, 80); sfx(120, 0.4, 'triangle', 0.06, 200); }
+      } else if (e.st === 2) {
+        e.w -= dt; const u = clamp(1 - e.w / 0.75, 0, 1); e.x = e.x0 + (e.tx - e.x0) * u; e.y = e.y0 + (e.ty - e.y0) * u;
+        if (e.w <= 0) { e.st = 0; e.air = false; e.land = 0.35; e.cd = rage ? 1.3 : 1.9; shake = 9; if (rage) for (let i = 0; i < 8; i++) eshot(e.x, e.y - 4, i / 8 * 6.283, 70, e.dmg * 0.6, SEED); }
+      } else if (e.cd <= 0) {
+        const t = e.turn++ % 3;
+        if (t !== 1) {
+          let X = p.x, Y = p.y; for (let i = 0; i < 24 && blocked(X, Y, e.r); i++) { const q = i * 0.9; X = p.x + Math.cos(q) * (4 + i); Y = p.y + Math.sin(q) * (4 + i); } if (blocked(X, Y, e.r)) { X = e.x; Y = e.y; }
+          e.x0 = e.x; e.y0 = e.y; e.tx = X; e.ty = Y; e.st = 1; e.w = 0.45; zone('blast', X, Y, 29, 1.2, Math.round(e.dmg * 1.2), { c: '#86c265' });
+        } else {
+          e.atkT = 0.5; e.cd = rage ? 1.8 : 2.4; for (let i = 0; i < 3; i++) { const q = Math.random() * 6.28, r = i ? 26 + Math.random() * 20 : 0; zone('spore', p.x + Math.cos(q) * r, p.y + Math.sin(q) * r, 18, 1, e.dmg * 0.7 | 0, { lob: [e.x, e.y - 18] }); }
+          if (enemies.length < 4) { const m = spawn('spore', e.x, e.y + 4); m.awake = true; m.hp = m.max = Math.ceil(m.max * 0.6); } sfx(160, 0.3, 'square', 0.04, 120);
+        }
+      }
+    } else if (e.type === 'wyrm') {
+      const rage = e.hp < e.max / 3; let da = a - e.dir; da = Math.atan2(Math.sin(da), Math.cos(da));
+      if (e.st === 0) {
+        e.dir += clamp(da, -1, 1) * dt * 1.9; go(e.dir, e.sp * (rage ? 1.2 : 1));
+        if (e.cd <= 0) { if (e.turn++ % 2) { e.st = 1; e.w = 0.6; } else { e.cd = rage ? 1.6 : 2.2; e.atkT = 0.3; for (let i = -2; i < 3; i++) eshot(e.x, e.y, e.dir + i * 0.26, 90, e.dmg * 0.7, COLD); sfx(800, 0.25, 'triangle', 0.05, -500); } }
+      } else if (e.st === 1) { e.dir += da * Math.min(1, dt * 6); go(e.dir, 8); e.w -= dt; if (e.w <= 0) { e.st = 2; e.w = 0.75; sfx(90, 0.5, 'sawtooth', 0.06, 120); } }
+      else { go(e.dir, 185); e.w -= dt; if (Math.random() < 0.6) sparks(e.x, e.y, e.dir + 3.14, 1, '#8fe0ea', 80, 0.6); if (e.w <= 0) { e.st = 0; e.cd = rage ? 1.5 : 2.2; } }
+      e.trail.unshift([e.x, e.y]); let L = 0, n = 0; // the body follows the exact path of the head
+      for (let i = 1; i < e.trail.length && n < e.segs.length; i++) {
+        L += Math.hypot(e.trail[i][0] - e.trail[i - 1][0], e.trail[i][1] - e.trail[i - 1][1]);
+        while (n < e.segs.length && L >= 11 + n * 8) { const g = e.segs[n], q = n ? e.segs[n - 1] : e; g.x = e.trail[i][0]; g.y = e.trail[i][1]; g.dir = Math.atan2(q.y - g.y, q.x - g.x); n++; }
+      }
+      if (e.trail.length > 900) e.trail.length = 900;
     } else if (e.type === 'boss') {
       const rage = e.hp < e.max / 3;
       go(a, e.sp * (rage ? 1.3 : 1));
       if (e.cd <= 0) {
         e.cd = rage ? 2.2 : 3; e.atkT = 0.4; const n = rage ? 10 : 7, off = Math.random() * 6.28;
         for (let i = 0; i < n; i++) { const aa = off + i / n * 6.28; shots.push({ x: e.x, y: e.y - 6, vx: Math.cos(aa) * 70, vy: Math.sin(aa) * 70, dmg: e.dmg * 0.6 | 0, pl: false, t: 3.2, fire: true }); }
-        ring(e.x, e.y - 6, 30, '#f08a3c', 0.35); sfx(140, 0.25, 'sawtooth', 0.05, 200); shake = Math.max(shake, 3);
+        ring(e.x, e.y - 6, 30, '#f08a3c', 0.35); if (e.turn++ % 2) for (let i = 0; i < (rage ? 4 : 3); i++) { const q = Math.random() * 6.28, r = i ? 30 : 0; zone('blast', p.x + Math.cos(q) * r, p.y + Math.sin(q) * r, 17, 0.9 + i * 0.15, e.dmg); } // the floor erupts
+        sfx(140, 0.25, 'sawtooth', 0.05, 200); shake = Math.max(shake, 3);
       }
       e.cd2 -= dt;
       if (e.cd2 <= 0 && enemies.length < 12) { e.cd2 = 11; spawn('slime', e.x + ri(-20, 20), e.y + ri(-20, 20)).awake = true; }
     }
     const went = Math.hypot(e.x - ox, e.y - oy), rock = e.type === 'golem' || e.type === 'boss', w0 = e.walk; e.mv = e.mv * 0.7 + went * 0.3; e.walk += went * (e.type === 'boss' ? 0.28 : rock ? 0.42 : 0.5);
     if (rock && Math.floor(w0 / 4) !== Math.floor(e.walk / 4)) { puff(e.x + ri(-4, 4), e.y + e.r, '#8b7ba6', 2, 18); if (e.type === 'boss') shake = Math.max(shake, 1.5); }
-    if (d < e.hr + 5 && p.roll <= 0) hurt(e.dmg);
+    if (dn < e.hr + 5 && p.roll <= 0 && !e.air && e.fade > 0.3) hurt(near === e ? e.dmg : e.dmg * 0.7 | 0);
   }
   for (let i = 0; i < enemies.length; i++) for (let j = i + 1; j < enemies.length; j++) {
-    const a = enemies[i], b = enemies[j]; if (!a.awake || !b.awake) continue;
+    const a = enemies[i], b = enemies[j]; if (!a.awake || !b.awake || a.ghost || b.ghost || a.air || b.air) continue;
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = a.hr + b.hr - 2;
     if (d < m && d > 0.01) { const q = (m - d) / 2 / d; move(a, -dx * q, -dy * q); move(b, dx * q, dy * q); }
   }
@@ -891,11 +1097,11 @@ function update(dt) {
   // arrows and fireballs
   for (const o of shots) {
     o.t -= dt; o.x += o.vx * dt; o.y += o.vy * dt;
-    if (o.fire ? Math.random() < 0.35 : o.pl && Math.random() < 0.6) parts.push({ x: o.x, y: o.y, vx: o.vx * 0.1, vy: o.vy * 0.1, t: 0.2, c: o.fire ? '#f0602a' : o.w.c || '#f4d9a0', glow: true });
-    if (solid(o.x, o.y)) { o.t = 0; sparks(o.x - o.vx * dt, o.y - o.vy * dt, Math.atan2(-o.vy, -o.vx), 5, o.fire ? '#f08a3c' : '#d5dae0', 70); continue; }
+    if (o.fire ? Math.random() < 0.35 : o.pl && Math.random() < 0.6) parts.push({ x: o.x, y: o.y, vx: o.vx * 0.1, vy: o.vy * 0.1, t: 0.2, c: o.hue ? o.hue[1] : o.fire ? '#f0602a' : o.w.c || '#f4d9a0', glow: true });
+    if (solid(o.x, o.y)) { o.t = 0; sparks(o.x - o.vx * dt, o.y - o.vy * dt, Math.atan2(-o.vy, -o.vx), 5, o.hue ? o.hue[1] : o.fire ? '#f08a3c' : '#d5dae0', 70); continue; }
     if (o.pl) for (const q of props) if (!q.gone && Math.hypot(q.x - o.x, q.y - o.y) < 7) { smash(q); if (!o.w.pierce) o.t = 0; }
     if (o.pl) {
-      for (const e of enemies) if (!e.dead && !o.hits.includes(e) && Math.hypot(e.x - o.x, e.y - o.y) < e.hr + 3) {
+      for (const e of enemies) if (!e.dead && !e.air && !o.hits.includes(e) && Math.hypot(part(e, o.x, o.y).x - o.x, part(e, o.x, o.y).y - o.y) < e.hr + 3) {
         hitE(e, o.dmg, Math.atan2(o.vy, o.vx), 70, o.w); o.hits.push(e);
         if (!o.w.pierce) { o.t = 0; break; }
       }
@@ -994,6 +1200,14 @@ function render() {
   ctx.drawImage(exit.open ? STAIRS.open : STAIRS.shut, exit.x - 8 - cx, exit.y - 8 - cy);
   if (exit.open && Math.floor(time * 3) % 2) text('V', exit.x - cx - 1, exit.y - cy - 18, '#f7d354');
 
+  for (const z of zones) {
+    const x = Math.round(z.x - cx), y = Math.round(z.y - cy), sp = z.kind === 'spore';
+    if (z.delay > 0) { // warning circle fills up, then goes off
+      const u = 1 - z.delay / z.max, c = sp ? '190,220,80' : '230,70,45'; disc(x, y, z.r, `rgba(${c},.2)`); disc(x, y, Math.round(z.r * u), `rgba(${c},.32)`);
+      ctx.fillStyle = `rgb(${c})`; for (let i = 0; i < z.r * 3; i++) { if ((i + Math.floor(time * 12)) % 4 > 1) continue; const a = i / (z.r * 3) * 6.283; ctx.fillRect(Math.round(x + Math.cos(a) * z.r), Math.round(y + Math.sin(a) * z.r), 1, 1); }
+    } else { const a = Math.min(1, z.life * 2); disc(x, y, z.r, `rgba(120,160,50,${0.22 * a})`); for (let i = 0; i < 5; i++) { const q = i * 1.26 + time * 0.8; disc(Math.round(x + Math.cos(q) * z.r * 0.55), Math.round(y + Math.sin(q) * z.r * 0.5), Math.round(z.r * 0.4 + Math.sin(time * 3 + i) * 2), `rgba(190,215,90,${0.2 * a})`); } }
+  }
+
   for (const k of picks) {
     const im = S[k.type === 'weapon' ? k.w.id : k.type];
     if (k.type === 'weapon') disc(Math.round(k.x - cx), Math.round(k.y - cy - 3), 8 + (Math.floor(time * 4) % 2), 'rgba(247,211,84,.35)');
@@ -1013,18 +1227,23 @@ function render() {
   const list = [[p.y, p], ...enemies.map(e => [e.y, e]), ...chests.map(c => [c.y, c]), ...props.map(q => [q.y, q])].sort((a, b) => a[0] - b[0]);
   for (const [, o] of list) {
     const sx = o.x - cx, sy = o.y - cy;
-    if (sx < -40 || sy < -40 || sx > VW + 40 || sy > VH + 50) continue;
+    if (sx < -40 || sy < -40 || sx > VW + 40 || sy > VH + 50) if (!o.segs) continue;
     if (o.prop) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(Math.round(sx - 4), Math.round(sy + 4), 8, 2); spr(o.prop, sx, sy + 5); continue; }
     if (o === p) drawHero(sx, sy);
     else if (o.type) {
-      const [im, z] = enemyPose(o), charge = o.st === 1 || (o.type === 'boss' && o.awake && o.cd < 0.5), w = o.hit > 0 || (charge && Math.floor(time * 14) % 2);
-      const tone = w ? 'w' : o.slow > 0 ? 'i' : o.burn > 0 ? 'f' : '', h = o.type === 'boss' ? o.hit : o.hit * 2, feet = sy + o.r + 2, jx = o.st === 1 ? ri(-1, 1) : 0;
+      const [im, z] = enemyPose(o), charge = o.st === 1 || (o.isBoss && o.awake && o.cd < 0.5), w = o.hit > 0 || (charge && Math.floor(time * 14) % 2);
+      const tone = w ? 'w' : o.slow > 0 ? 'i' : o.burn > 0 ? 'f' : '', h = o.isBoss ? o.hit * 0.7 : o.hit * 2, feet = sy + o.r + 2, jx = o.st === 1 ? ri(-1, 1) : 0;
+      if (o.segs) { // tail first, head on top
+        for (let i = o.segs.length - 1; i >= 0; i--) { const g = o.segs[i], im2 = wyrmSeg(g.dir), q = 1 - Math.max(0, i - 5) * 0.09, X = g.x - cx, Y = g.y - cy; ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(Math.round(X - 4), Math.round(Y + 8), 8, 2); put(w ? alt(im2, false, 'w') : im2, X, Y + Math.sin(time * 5 - i * 0.7) * 1.5 + im2.height * q / 2, q, q); }
+        ctx.drawImage(alt(im, false, tone), Math.round(sx + jx - im.width / 2), Math.round(sy - im.height / 2)); continue;
+      }
+      ctx.globalAlpha = o.fade;
       const sw = Math.max(2, o.hr - 1 - (z >> 2)); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(Math.round(sx - sw), Math.round(sy + o.r), sw * 2, 2);
       if (o.born > 0) { // climbs out of the floor
-        const u = 1 - o.born / 0.45; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, VW, feet); ctx.clip(); put(alt(im, o.face < 0, tone), sx, feet + (1 - u) * TALL[o.type]); ctx.restore(); continue;
+        const u = 1 - o.born / 0.45; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, VW, feet); ctx.clip(); put(alt(im, o.face < 0, tone), sx, feet + (1 - u) * TALL[o.type]); ctx.restore(); ctx.globalAlpha = 1; continue;
       }
       const hop = o.alert > 0.35 ? Math.sin((0.6 - o.alert) / 0.25 * 3.14) * 4 : 0;
-      put(alt(im, o.face < 0, tone), sx + jx, feet - z - hop, 1 + h, 1 - h);
+      put(alt(im, o.face < 0, tone), sx + jx, feet - z - hop, 1 + h, 1 - h); ctx.globalAlpha = 1;
       if (o.type === 'archer' && o.awake) { // bow follows the hero; the arrow is drawn back before each shot
         const a = Math.atan2(p.y - o.y, p.x - o.x), pull = clamp(1 - o.cd / 0.6, 0, 1), rec = o.atkT > 0 ? -2 : 0, hx = sx + Math.cos(a) * (6 + rec), hy = sy - 3 + Math.sin(a) * (5 + rec);
         drawHeld('bone', hx, hy, a);
@@ -1033,7 +1252,7 @@ function render() {
       const top = sy - TALL[o.type] + o.r - z;
       if (o.alert > 0) { const y = top - 8 - Math.min(3, (0.6 - o.alert) * 20); ctx.fillStyle = '#1a1423'; ctx.fillRect(Math.round(sx) - 2, Math.round(y) - 1, 4, 8); ctx.fillStyle = '#f7d354'; ctx.fillRect(Math.round(sx) - 1, Math.round(y), 2, 4); ctx.fillRect(Math.round(sx) - 1, Math.round(y) + 5, 2, 1); }
       else if (!o.awake) { const u = (time * 0.5 + o.t) % 1; ctx.globalAlpha = Math.sin(u * 3.14) * 0.8; text('Z', sx + 5 + u * 4, top - u * 8, '#c9bcdc'); ctx.globalAlpha = 1; }
-      if (o.hp < o.max && o.type !== 'boss') {
+      if (o.hp < o.max && !o.isBoss) {
         const bw = 12; ctx.fillStyle = '#1a1423'; ctx.fillRect(Math.round(sx - bw / 2 - 1), Math.round(top - 4), bw + 2, 3);
         ctx.fillStyle = '#d9483b'; ctx.fillRect(Math.round(sx - bw / 2), Math.round(top - 3), Math.ceil(bw * o.hp / o.max), 1);
       }
@@ -1061,11 +1280,15 @@ function render() {
   for (const o of shots) {
     const sx = o.x - cx, sy = o.y - cy;
     if (o.w && o.w.slow) { disc(Math.round(sx), Math.round(sy), 2, '#8fe0ea'); ctx.fillStyle = '#f4ede0'; ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1); }
-    else if (o.fire) { disc(Math.round(sx), Math.round(sy), 3, '#d9483b'); disc(Math.round(sx), Math.round(sy), 2, '#f08a3c'); ctx.fillStyle = '#f7d354'; ctx.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 2, 2); }
+    else if (o.fire) { const H = o.hue || ['#d9483b', '#f08a3c', '#f7d354']; disc(Math.round(sx), Math.round(sy), 3 + (Math.floor(time * 14 + o.x) % 2 && !o.hue ? 1 : 0), H[0]); disc(Math.round(sx), Math.round(sy), 2, H[1]); ctx.fillStyle = H[2]; ctx.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 2, 2); }
     else {
       const l = Math.hypot(o.vx, o.vy), ux = o.vx / l, uy = o.vy / l;
       for (let i = 0; i < 6; i++) { ctx.fillStyle = i === 0 ? '#d5dae0' : o.pl ? '#9a643c' : '#f4ede0'; ctx.fillRect(Math.round(sx - ux * i), Math.round(sy - uy * i), 1, 1); }
     }
+  }
+  for (const z of zones) if (z.lob && z.delay > 0) { // thrown things arc through the air
+    const u = 1 - z.delay / z.max, X = z.lob[0] + (z.x - z.lob[0]) * u - cx, Y = z.lob[1] + (z.y - z.lob[1]) * u - Math.sin(u * 3.14) * 36 - cy, H = z.kind === 'spore' ? ['#5d7a2c', '#b9d45a', '#f4ffc0'] : ['#d9483b', '#f08a3c', '#f7d354'];
+    disc(Math.round(X), Math.round(Y), 4, H[0]); disc(Math.round(X), Math.round(Y), 2, H[1]); ctx.fillStyle = H[2]; ctx.fillRect(Math.round(X) - 1, Math.round(Y) - 2, 2, 2);
   }
   const drawParts = glow => { for (const q of parts) if (!!q.glow === glow) { const n = q.t > 0.25 && !q.g ? 2 : 1; ctx.fillStyle = q.c; ctx.fillRect(Math.round(q.x - cx), Math.round(q.y - cy), n, n); } };
   drawParts(false);
@@ -1077,9 +1300,10 @@ function render() {
   // darkness with a hole for every light, then a coloured glow on top
   const lights = [[p.x, p.y, (state === 'dead' ? Math.max(44, 128 - Math.round(p.dt * 80)) : 128) + Math.round(Math.sin(time * 7)) * 2, '255,190,110', 0.1]];
   for (const l of lamps) { const w = l.kind === 'torch' ? Math.round(Math.sin(time * 9 + l.s) + Math.sin(time * 13 + l.s * 2)) : Math.round(Math.sin(time * 2 + l.x)) * 2; lights.push([l.x, l.y, l.r + w, l.kind === 'rune' ? '255,60,30' : B.glow, l.kind === 'torch' ? 0.34 : l.kind === 'rune' ? 0.2 : 0.3]); }
-  for (const o of shots) if (o.fire || (o.w && o.w.slow)) lights.push([o.x, o.y, 20, o.fire ? '255,110,40' : '90,210,255', 0.45]);
+  for (const o of shots) if (o.fire || (o.w && o.w.slow)) lights.push([o.x, o.y, 20, o.hue === HEX ? '170,90,255' : o.hue === SEED ? '120,230,90' : o.hue === COLD || !o.fire ? '90,210,255' : '255,110,40', 0.45]);
+  for (const z of zones) lights.push([z.x, z.y, Math.round(z.r * 1.6), z.kind === 'spore' ? '170,210,60' : '255,70,40', 0.25]);
   for (const k of picks) if (k.type === 'weapon') lights.push([k.x, k.y - 3, 30, '255,210,90', 0.4]); else if (k.type === 'shard') lights.push([k.x, k.y, 9, '255,150,50', 0.35]);
-  for (const e of enemies) if (e.type === 'boss') lights.push([e.x, e.y - 8, 54, '255,90,30', 0.35]); else if (e.burn > 0) lights.push([e.x, e.y, 24, '255,120,40', 0.4]);
+  for (const e of enemies) if (e.isBoss) { if (e.fade > 0.3) lights.push([e.x, e.y - 8, 54, BOSS_GLOW[e.type], 0.35]); if (e.segs) for (let i = 2; i < 11; i += 3) lights.push([e.segs[i].x, e.segs[i].y, 24, BOSS_GLOW.wyrm, 0.25]); } else if (e.type === 'shade') lights.push([e.x, e.y - 6, 20, '120,150,255', 0.3]); else if (e.type === 'bug' || e.type === 'imp') lights.push([e.x, e.y - 4, e.st === 1 ? 30 : 18, '255,120,40', 0.35]); else if (e.burn > 0) lights.push([e.x, e.y, 24, '255,120,40', 0.4]);
   if (exit.open) lights.push([exit.x, exit.y, 34 + Math.round(Math.sin(time * 3)) * 2, '255,220,120', 0.35]);
   const shown = lights.filter(l => l[0] - cx > -l[2] && l[1] - cy > -l[2] && l[0] - cx < VW + l[2] && l[1] - cy < VH + l[2]);
   const lit = (c, l, r) => c(Math.round(l[0] - cx) - Math.round(r), Math.round(l[1] - cy) - Math.round(r));
@@ -1157,6 +1381,7 @@ function drawHero(sx, sy) {
 }
 function drawHud() {
   const p = P;
+  ctx.fillStyle = 'rgba(13,10,20,.5)'; ctx.fillRect(1, 1, 73, touch ? 52 : 60);
   panel(3, 3, 68, 9, '#1a1423', '#0d0a14');
   ctx.fillStyle = '#f4ede0'; ctx.fillRect(4, 4, Math.ceil(66 * Math.min(1, hpLag / run.maxhp)), 7);
   ctx.fillStyle = '#d9483b'; ctx.fillRect(4, 4, Math.ceil(66 * run.hp / run.maxhp), 7);
@@ -1181,9 +1406,10 @@ function drawHud() {
 
   if (boss) {
     const w = Math.min(120, VW - 150 > 90 ? 120 : VW - 20), bx = (VW - w) >> 1, by = VW - 150 > 90 ? 6 : 74;
-    ctx.fillStyle = 'rgba(13,10,20,.8)'; ctx.fillRect((VW >> 1) - 33, by - 2, 66, 9);
-    text('THE CINDER KING', VW >> 1, by, '#f7b23c', 1, true);
-    panel(bx, by + 7, w, 6, '#1a1423', '#0d0a14'); ctx.fillStyle = '#f08a3c'; ctx.fillRect(bx + 1, by + 8, Math.ceil((w - 2) * boss.hp / boss.max), 4);
+    ctx.fillStyle = 'rgba(13,10,20,.8)'; ctx.fillRect((VW >> 1) - 38, by - 2, 76, 9);
+    text(BOSSES[boss.type], VW >> 1, by, HUES[boss.type], 1, true);
+    panel(bx, by + 7, w, 6, '#1a1423', '#0d0a14'); ctx.fillStyle = HUES[boss.type]; ctx.fillRect(bx + 1, by + 8, Math.ceil((w - 2) * boss.hp / boss.max), 4);
+    if (bossT > 0) { const q = Math.min(1, (2.4 - bossT) * 4, bossT * 3), Y = (VH >> 1) - 58, big = BOSSES[boss.type].length * 8 < VW ? 2 : 1; ctx.fillStyle = 'rgba(13,10,20,.85)'; ctx.fillRect(0, Y - Math.round(10 * q) + 5, VW, Math.round(20 * q)); if (q > 0.8) text(BOSSES[boss.type], VW >> 1, Y, HUES[boss.type], big, true); }
   }
   if (banner > 0 && state === 'play') {
     const y = (VH >> 1) - 50;
