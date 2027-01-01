@@ -726,7 +726,7 @@ function startFloor() {
 function spawn(type, x, y) {
   const d = ED[type], m = 1 + 0.22 * (run.floor - 1);
   const e = { type, x, y, r: d.r, hr: d.hr, hp: Math.round(d.hp * m), max: Math.round(d.hp * m), dmg: Math.round(d.dmg * (1 + 0.12 * (run.floor - 1))),
-    sp: d.sp, xp: d.xp, t: Math.random() * 9, cd: 1 + Math.random(), cd2: 6, kx: 0, ky: 0, hit: 0, awake: false, face: 1, st: 0, w: 0, ca: 0, burn: 0, slow: 0, pois: 0, pdmg: 1, walk: Math.random() * 8, mv: 0, atkT: 0, alert: 0, born: run && state === 'play' ? 0.45 : 0, dead: false };
+    sp: d.sp, xp: d.xp, t: Math.random() * 9, cd: 1 + Math.random(), cd2: 6, kx: 0, ky: 0, hit: 0, awake: false, face: 1, st: 0, w: 0, ca: 0, burn: 0, slow: 0, pois: 0, pdmg: 1, btick: 0, ptick: 0, walk: Math.random() * 8, mv: 0, atkT: 0, alert: 0, born: run && state === 'play' ? 0.45 : 0, dead: false };
   e.ghost = !!d.ghost; e.root = !!d.root; e.isBoss = !!BOSSES[type]; e.turn = 0; e.land = 0; e.air = false; e.dir = 1.57; e.fade = 1;
   if (type === 'wyrm') { e.trail = []; e.segs = Array.from({ length: 11 }, () => ({ x, y, dir: 1.57 })); }
   enemies.push(e); if (e.isBoss) boss = e; return e;
@@ -859,7 +859,7 @@ function hitE(e, dmg, a, kb, w = {}) {
   e.hp -= dmg; e.hit = 0.12; e.awake = true;
   if (w.burn) e.burn = w.burn;
   if (w.slow) e.slow = w.slow;
-  if (w.poison) { e.pois = w.poison; e.pdmg = Math.max(1, run.bow * wpow(run.bw) * 0.5); }
+  if (w.poison) { e.pois = w.poison; e.pdmg = Math.max(1, run.bow * wpow(run.bw) * 0.6); }
   if (w.heal) run.hp = Math.min(run.maxhp, run.hp + w.heal);
   const k = e.isBoss ? (e.type === 'boss' ? 0.12 : 0) : e.root ? 0 : e.type === 'golem' ? 0.4 : 1;
   e.kx = Math.cos(a) * kb * k; e.ky = Math.sin(a) * kb * k;
@@ -1086,18 +1086,19 @@ function update(dt) {
     e.t += dt; e.hit = Math.max(0, e.hit - dt); e.cd -= dt; e.slow = Math.max(0, e.slow - dt); e.atkT = Math.max(0, e.atkT - dt); e.alert = Math.max(0, e.alert - dt); e.born = Math.max(0, e.born - dt);
     const ox = e.x, oy = e.y;
     if (e.burn > 0) { // fire ticks twice a second
-      const was = Math.ceil(e.burn * 2); e.burn = Math.max(0, e.burn - dt);
+      e.burn = Math.max(0, e.burn - dt); e.btick += dt; // its own clock, so new hits never hold it back
       if (Math.random() < 0.5) parts.push({ x: e.x + ri(-e.hr, e.hr), y: e.y + ri(-4, 4), vx: 0, vy: -35, t: 0.35, c: Math.random() < 0.4 ? '#f7d354' : '#f08a3c', glow: true });
-      if (Math.ceil(e.burn * 2) < was) {
+      if (e.btick >= 0.5) {
+        e.btick -= 0.5;
         const n = Math.max(1, Math.round(run.dmg * wpow(run.mw) * 0.18)); e.hp -= n;
         texts.push({ x: e.x + ri(-4, 4), y: e.y - e.hr - 8, s: n, c: '#f08a3c', t: 0.5 });
         if (e.hp <= 0) { kill(e); continue; }
       }
     }
     if (e.pois > 0) {
-      const was = Math.ceil(e.pois * 2); e.pois = Math.max(0, e.pois - dt);
+      e.pois = Math.max(0, e.pois - dt); e.ptick += dt;
       if (Math.random() < 0.25) parts.push({ x: e.x + ri(-e.hr, e.hr), y: e.y - ri(0, 8), vx: 0, vy: -18, t: 0.4, c: '#9be04a', glow: true });
-      if (Math.ceil(e.pois * 2) < was) { const n = Math.round(e.pdmg); e.hp -= n; texts.push({ x: e.x + ri(-4, 4), y: e.y - e.hr - 8, s: n, c: '#9be04a', t: 0.5 }); if (e.hp <= 0) { kill(e); continue; } }
+      if (e.ptick >= 0.5) { e.ptick -= 0.5; const n = Math.round(e.pdmg); e.hp -= n; texts.push({ x: e.x + ri(-4, 4), y: e.y - e.hr - 8, s: n, c: '#9be04a', t: 0.5 }); if (e.hp <= 0) { kill(e); continue; } }
     }
     if (e.slow > 0 && Math.random() < 0.2) puff(e.x, e.y, '#8fe0ea', 1, 15);
     const chill = e.slow > 0 ? (e.isBoss ? 0.75 : 0.5) : 1;
