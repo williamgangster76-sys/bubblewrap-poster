@@ -725,8 +725,8 @@ const PERKS = [
   ['LODESTONE', 'DOUBLE PICKUP RANGE', r => { r.magnet *= 2; }],
   ['KEEN EYE', '+15% CRIT CHANCE', r => { r.crit += 0.15; }],
   ['DEEP QUIVER', '+15 ARROWS, +30% BOW', r => { r.arrows += 15; r.bow *= 1.3; }],
-  ['FOCUS', 'ABILITY READY 25% SOONER', r => { r.focus *= 0.75; }],
-  ['GOOD COMPANY', 'HELPERS ARE 50% STRONGER', r => { r.palp *= 1.5; }]];
+  ['FOCUS', 'ABILITY 25% SOONER', r => { r.focus *= 0.75; }],
+  ['GOOD COMPANY', 'HELPERS 50% STRONGER', r => { r.palp *= 1.5; }]];
 
 /* ---------- heroes: each has one big ability and a small bonus ---------- */
 const HEROES = {
@@ -786,7 +786,7 @@ function special(o, n, a) { // counts swings and shots, and lets the new attack 
   if (!ready(o, n)) return; const M = MOVES[o.id]; M[1](a, rank(o) >= 5 ? 1.4 : 1); run.st.moves++;
   texts.push({ x: P.x, y: P.y - 20, s: M[0], c: gear(o.id).c || '#f7d354', t: 0.7 }); shake = Math.max(shake, 3);
 }
-const spec = o => gear(o.id).kind === 'armor' ? [rank(o) >= 5 ? 'SECOND WIND: ONE REVIVE' : rank(o) >= 3 ? 'BARRIER: STOPS ONE HIT' : 'RANK 3: BARRIER', rank(o) === 3 || rank(o) === 4 ? 'RANK 5: SECOND WIND' : ''] : [(rank(o) >= 3 ? 'ATTACK: ' : 'RANK 3: ') + MOVES[o.id][0], rank(o) === 3 || rank(o) === 4 ? 'RANK 5: MORE POWER' : ''];
+const spec = o => gear(o.id).kind === 'armor' ? [rank(o) >= 5 ? 'SECOND WIND: ONE REVIVE' : rank(o) >= 3 ? 'BARRIER: STOPS A HIT' : 'RANK 3: BARRIER', rank(o) === 3 || rank(o) === 4 ? 'RANK 5: SECOND WIND' : ''] : [(rank(o) >= 3 ? 'ATTACK: ' : 'RANK 3: ') + MOVES[o.id][0], rank(o) === 3 || rank(o) === 4 ? 'RANK 5: MORE POWER' : ''];
 function upgrade(k) {
   const o = run[k], u = rank(o), c = COST[u]; if (u >= 5) return; if (run.shards < c) { bagMsg = 'YOU NEED ' + (c - run.shards) + ' MORE SHARDS'; bagT = 2; snd('nope'); return; }
   run.shards -= c; o.u = u + 1; bagT = 3; snd(o.u === 3 || o.u === 5 ? 'level' : 'equip'); const arm = gear(o.id).kind === 'armor';
@@ -844,7 +844,7 @@ const HK = Object.keys(HEROES), ICO = {
 const bagRect = () => ({ x: 82, y: 3, w: 24, h: 20 });
 const heroRect = i => { if (wide()) { const w = Math.min(84, Math.floor((VW - 28) / 5)), h = Math.min(116, VH - 46); return { x: ((VW - w * 5 - 16) >> 1) + i * (w + 4), y: 34 + ((VH - 38 - h) >> 1), w, h }; } const h = Math.min(44, Math.floor((VH - 40) / 5) - 4); return { x: 6, y: 34 + i * (h + 4), w: VW - 12, h }; };
 const swapRect = () => { const r = mapRect(5); return { x: (VW >> 1) - 70, y: Math.min(VH - 17, r.y + r.h + 5), w: 140, h: 15 }; };
-function pickHero(id) { heroSel = id; try { localStorage.setItem('emberdeep-hero', id); } catch (e) {} state = 'map'; uiLock = 0.25; snd('equip'); }
+function pickHero(id) { heroSel = id; try { localStorage.setItem('emberdeep-hero', id); } catch (e) {} state = 'map'; uiLock = 0.25; menuI = 0; snd('equip'); }
 function drawHeroes() {
   ctx.fillStyle = '#0d0a14'; ctx.fillRect(0, 0, VW, VH); text('CHOOSE YOUR HERO', VW >> 1, 8, '#f7b23c', 2, true); text('EACH ONE HAS A DIFFERENT ABILITY', VW >> 1, 23, '#9aa3ad', 1, true);
   HK.forEach((id, i) => {
@@ -858,11 +858,13 @@ const bagBox = () => wide() ? { x: 4, y: 4, w: VW - 8, h: VH - 8, half: (VW - 8)
 const rowH = () => wide() ? Math.min(46, Math.floor((VH - 42) / 3)) : 42;
 const upRect = i => { const b = bagBox(), h = rowH(); return { x: b.x + b.half - 62, y: b.y + 17 + i * h + h - 20, w: 56, h: 16 }; };
 const shutRect = () => { const b = bagBox(); return { x: b.x + b.w - 52, y: b.y + 1, w: 50, h: 15 }; };
+const pauseRect = () => { const q = shutRect(); return { x: q.x - 54, y: q.y, w: 50, h: 15 }; };
 function openBag() { state = 'bag'; uiLock = 0.15; bagMsg = ''; bagT = 0; snd('tick'); for (const k in held) held[k] = 0; }
-function shutBag() { state = 'play'; P.inv = Math.max(P.inv, 0.4); snd('tick'); gainXp(0); }
+function shutBag() { saveRun(); state = 'play'; P.inv = Math.max(P.inv, 0.4); snd('tick'); gainXp(0); }
 function bagTap(x, y) {
   for (let i = 0; i < 3; i++) if (inRect(x, y, upRect(i))) { upgrade(['mw', 'bw', 'ar'][i]); return; }
-  const r = shutRect(); if (inRect(x, y, { x: r.x - 4, y: 0, w: r.w + 12, h: r.h + 8 }) || inRect(x, y, bagRect()) && y < 18) shutBag();
+  { const q = pauseRect(); if (inRect(x, y, { x: q.x - 2, y: 0, w: q.w + 2, h: q.h + 8 })) { go('pause'); return; } }
+  const r = shutRect(); if (inRect(x, y, { x: r.x - 2, y: 0, w: r.w + 12, h: r.h + 8 }) || inRect(x, y, bagRect()) && y < 18) shutBag();
 }
 const num = n => { n = Math.round(n); return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(n); };
 function bagBtn() { // small, out of the way, and it glows when there is something to upgrade
@@ -872,7 +874,7 @@ function bagBtn() { // small, out of the way, and it glows when there is somethi
 function drawBag() {
   const b = bagBox(), h = rowH(), W = wide(); ctx.fillStyle = 'rgba(8,5,16,.8)'; ctx.fillRect(0, 0, VW, VH); panel(b.x, b.y, b.w, b.h, '#17111f', '#8b7ba6');
   ctx.drawImage(ICO.bag, b.x + 5, b.y + 3); text('YOUR BAG', b.x + 22, b.y + 6, '#f7b23c'); ctx.drawImage(S.shard, b.x + 64, b.y + 4); text(run.shards + ' SHARDS', b.x + 72, b.y + 6, '#f7d354');
-  const q = shutRect(); panel(q.x, q.y + 1, q.w, q.h - 2, '#463c5e', '#8b7ba6'); text('CLOSE', q.x + (q.w >> 1), q.y + 5, '#f4ede0', 1, true);
+  const q = shutRect(); panel(q.x, q.y + 1, q.w, q.h - 2, '#463c5e', '#8b7ba6'); text('CLOSE', q.x + (q.w >> 1), q.y + 5, '#f4ede0', 1, true); { const m = pauseRect(); panel(m.x, m.y + 1, m.w, m.h - 2, '#33284a', '#8b7ba6'); text('MENU', m.x + (m.w >> 1), m.y + 5, '#f4ede0', 1, true); }
   ['mw', 'bw', 'ar'].forEach((k, i) => {
     const o = run[k], g = gear(o.id), u = rank(o), y = b.y + 17 + i * h, x = b.x + 4, arm = g.kind === 'armor', im = S[o.id], sp = spec(o), r = upRect(i), c = COST[u], ok = u < 5 && run.shards >= c; panel(x, y, b.half - 8, h - 2, '#221a30', '#3b3350');
     ctx.fillStyle = '#120d1a'; ctx.fillRect(x + 3, y + 3, 16, 16); ctx.drawImage(im, x + 11 - (im.width >> 1), y + 11 - (im.height >> 1)); text(wname(o), x + 23, y + 4, '#f4ede0');
@@ -906,7 +908,7 @@ function wire() { // effects and music meet in a limiter; a made-up stone room a
   const lim = ac.createDynamicsCompressor(); lim.threshold.value = -12; lim.ratio.value = 8; lim.attack.value = 0.003; lim.release.value = 0.2; const cap = ac.createWaveShaper(), cu = new Float32Array(2049); // rounds off anything too loud, so it never crackles
   for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, a = Math.abs(x); cu[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.35 * Math.tanh((a - 0.6) / 0.35)); } cap.curve = cu; cap.connect(ac.destination);
   lim.connect(gain(0.36, cap));
-  const main = gain(sndMode === 2 ? 0 : 1, lim), fx = gain(2.1, main), mus = gain(sndMode ? 0 : MUSIC, main), duck = gain(1, mus), soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 9000; soft.connect(duck);
+  const main = gain(sndMode === 2 ? 0 : 1, lim), fx = gain(2.1, main), mus = gain(sndMode ? 0 : MUSIC * OPT.mus / 4, main), duck = gain(1, mus), soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 9000; soft.connect(duck);
   const noise = ac.createBuffer(1, sr, sr), nd = noise.getChannelData(0); for (let i = 0; i < sr; i++) nd[i] = Math.random() * 2 - 1;
   const room = ac.createConvolver(), len = Math.floor(sr * 1.3), ir = ac.createBuffer(2, len, sr);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let p = 0; for (let i = 0; i < len; i++) { const u = i / len; p += ((Math.random() * 2 - 1) - p) * (0.55 - 0.4 * u); d[i] = p * Math.pow(1 - u, 3.2); } }
@@ -915,7 +917,7 @@ function wire() { // effects and music meet in a limiter; a made-up stone room a
   const air = ac.createBufferSource(), af = ac.createBiquadFilter(), ag = gain(0, main); air.buffer = noise; air.loop = true; af.type = 'bandpass'; af.Q.value = 0.8; af.frequency.value = 300; air.connect(af); af.connect(ag); air.start();
   au = { main, fx, mus, duck, soft, noise, room: mwet, af, ag, last: {}, live: 0 };
 }
-function setSound(m) { sndMode = m; try { localStorage.setItem('emberdeep-sound', String(m)); } catch (e) {} if (au) { const t = ac.currentTime; au.main.gain.setTargetAtTime(m === 2 ? 0 : 1, t, 0.03); au.mus.gain.setTargetAtTime(m ? 0 : MUSIC, t, 0.08); } snd('tick'); }
+function setSound(m) { sndMode = m; try { localStorage.setItem('emberdeep-sound', String(m)); } catch (e) {} if (au) { const t = ac.currentTime; au.main.gain.setTargetAtTime(m === 2 ? 0 : 1, t, 0.03); au.mus.gain.setTargetAtTime(m ? 0 : MUSIC * OPT.mus / 4, t, 0.08); } snd('tick'); }
 function duck(v = 0.35, d = 0.8) { if (!au) return; const g = au.duck.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(v, t, 0.03); g.setTargetAtTime(1, t + d, 0.4); }
 // building blocks: a pitched sound and a burst of filtered noise
 function tone(out, t, f0, f1, d, type, v, a = 0.003, lp = 0) {
@@ -1008,12 +1010,12 @@ const ECHO = new Set(['hit', 'clink', 'die', 'smash', 'boom', 'chest', 'bless', 
 let shardN = 0, shardT = 0;
 // play an effect; with a place in the world it is panned and fades with distance
 function snd(name, x, y, extra) {
-  if (!au || sndMode === 2 || ac.state === 'suspended') return;
+  if (!au || sndMode === 2 || !OPT.fx || ac.state === 'suspended') return;
   try {
     const t = ac.currentTime + 0.004; if (t - (au.last[name] || -9) < (GAPS[name] || 0.02)) return;
     let v = 1, pan = 0; if (x !== undefined && P) { const d = Math.hypot(x - P.x, y - P.y); if (d > 260) return; v = 1 / (1 + (d / 110) * (d / 110)); pan = clamp((x - P.x) / 170, -0.8, 0.8); }
     if (au.live > 22 && v < 0.6) return;
-    au.last[name] = t; const g = ac.createGain(); g.gain.value = v; let end = g;
+    au.last[name] = t; const g = ac.createGain(); g.gain.value = v * OPT.fx / 4; let end = g;
     if (pan && ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = pan; g.connect(end); } end.connect(au.fx);
     if (ECHO.has(name)) { const s = ac.createGain(); s.gain.value = name === 'far' ? 0.9 : 0.28; end.connect(s); s.connect(au.room); }
     au.live++; setTimeout(() => { au.live--; }, 250);
@@ -1055,8 +1057,8 @@ function playSong(id) {
   if (song && song.id === id) return; const t = ac.currentTime;
   if (song) { const b = song.bus; b.gain.cancelScheduledValues(t); b.gain.setTargetAtTime(0, t, 0.22); setTimeout(() => { b.disconnect(); }, 2200); }
   song = null; if (!id) return;
-  const s = SONGS[id], bus = ac.createGain(), beat = ac.createGain(), send = ac.createGain(); bus.gain.setValueAtTime(0.0001, t); bus.gain.linearRampToValueAtTime(0.8, t + (s.full ? 0.15 : 1.2)); bus.connect(au.soft); beat.gain.value = s.full ? 0.75 : 0; beat.connect(bus); send.gain.value = 0.3; bus.connect(send); send.connect(au.room);
-  song = { id, s, bus, beat, step: 0, next: t + 0.08, a: s.a.split(' '), b: s.b.split(' ') };
+  const s = SONGS[id], bus = ac.createGain(), beat = ac.createGain(), send = ac.createGain(); bus.gain.setValueAtTime(0.0001, t); bus.gain.linearRampToValueAtTime(0.8, t + (s.full ? 0.15 : 1.2)); bus.connect(au.soft); beat.gain.value = s.full ? 0.75 : 0; beat.connect(bus); send.gain.value = 0.3 * OPT.mus / 4; bus.connect(send); send.connect(au.room);
+  song = { id, s, bus, beat, send, step: 0, next: t + 0.08, a: s.a.split(' '), b: s.b.split(' ') };
 }
 function songStep(S, t) { // one sixteenth note of everything
   const s = S.s, n = S.step++, st = n % 16, bar = (n >> 4) % 8, round = (n >> 7) % 4, six = 60 / s.bpm / 4, c = s.ch[bar], B = S.bus, D = S.beat;
@@ -1074,21 +1076,22 @@ function songStep(S, t) { // one sixteenth note of everything
 let farT = 4, beatT = 0;
 function music(dt) { // called every frame: picks the song, writes notes a moment ahead
   if (!au || ac.state !== 'running') return;
-  const t = ac.currentTime, inRun = run && state !== 'title' && state !== 'hero' && state !== 'map' && state !== 'dead' && state !== 'win', fight = inRun && boss && boss.awake;
+  const t = ac.currentTime, inRun = inGame(), fight = inRun && boss && boss.awake;
   playSong(state === 'dead' ? null : !inRun ? 'title' : fight ? (boss.type === 'eye' ? 'final' : 'boss') : AREA_SONG[bioI]);
   if (fight && !boss.roared) { boss.roared = true; snd('roar', undefined, undefined, boss.type); duck(0.4, 1); }
-  const A = inRun ? AIR[bioI] : [300, 0]; au.af.frequency.setTargetAtTime(A[0] * (1 + 0.3 * Math.sin(time * 0.5)), t, 0.4); au.ag.gain.setTargetAtTime(A[1] * (0.7 + 0.3 * Math.sin(time * 0.37)), t, 0.5);
-  au.soft.frequency.setTargetAtTime(state === 'levelup' || state === 'weapon' || state === 'bag' ? 650 : 9000, t, 0.12); // muffled behind a menu
+  const A = inRun ? AIR[bioI] : [300, 0]; au.af.frequency.setTargetAtTime(A[0] * (1 + 0.3 * Math.sin(time * 0.5)), t, 0.4); au.ag.gain.setTargetAtTime(OPT.fx / 4 * A[1] * (0.7 + 0.3 * Math.sin(time * 0.37)), t, 0.5);
+  au.soft.frequency.setTargetAtTime(state === 'levelup' || state === 'weapon' || state === 'bag' || (inRun && MENUS.includes(state)) ? 650 : 9000, t, 0.12); // muffled behind a menu
   if (song) {
     if (!song.s.full) { let n = 0; if (inRun) for (const e of enemies) if (e.awake && Math.hypot(e.x - P.x, e.y - P.y) < 170) n++; song.beat.gain.setTargetAtTime(n ? 1 : 0.16, t, n ? 0.25 : 1.4); } // drums come in when something has seen you
     if (song.next < t - 0.1) song.next = t + 0.05;
-    while (song.next < t + 0.22) { if (!sndMode) songStep(song, song.next); else song.step++; song.next += 60 / song.s.bpm / 4; }
+    while (song.next < t + 0.22) { if (!sndMode && OPT.mus) songStep(song, song.next); else song.step++; song.next += 60 / song.s.bpm / 4; }
   }
   if (state !== 'play') return;
   if ((farT -= dt) < 0) { farT = 3 + Math.random() * 6; if (!fight) snd('far', P.x + ri(-150, 150), P.y + ri(-60, 60)); }
   if (run.hp < run.maxhp * 0.28 && (beatT -= dt) < 0) { beatT = 0.85; snd('heart'); }
 }
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else audio(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && inGame()) { if (state === 'play') state = 'pause'; saveRun(); } }); // leaving the game pauses it and keeps the run
 
 /* ---------- dungeon generation ---------- */
 const rcx = r => r.x + (r.w >> 1), rcy = r => r.y + (r.h >> 1);
@@ -1101,6 +1104,7 @@ function newRun(area = 0) {
     const U = Math.min(3, area), pick = (o, k) => { const ids = Object.keys(o).filter(id => !['sword', 'bow', 'cloth'].includes(id) && (!k || o[id].kind === k)); return { id: ids[ri(0, ids.length - 1)], t: area * 3 - 1, u: U }; };
     run.mw = pick(WEAPONS, 'melee'); run.bw = pick(WEAPONS, 'bow'); run.ar = pick(ARMORS); run.arrows = 30; run.maxhp += area * 10; run.hp = run.maxhp; hpLag = run.hp; gainXp(0);
   }
+  life.runs++; saveRun();
 }
 function startFloor() {
   const f = run.floor, bossF = f % 3 === 0;
@@ -1364,7 +1368,7 @@ function hurt(d, by) {
     P.wind = run.floor; run.hp = 0; heal(Math.round(run.maxhp * 0.4)); P.inv = 2; ring(P.x, P.y, 70, '#f7d354', 0.7); sparks(P.x, P.y, -1.57, 50, '#f7d354', 190, 3.15); screenFlash('#f7d354', 0.5); texts.push({ x: P.x, y: P.y - 22, s: 'SECOND WIND', c: '#f7d354', t: 1.5, big: true }); as('armor', () => aoe(P.x, P.y, 70, adm() * 1.5, { c: '#f7d354', kb: 260 })); snd('bless'); return;
   }
   if (run.hp <= 0) {
-    run.hp = 0; state = 'dead'; uiLock = 1.5; P.dt = 0; snd('dead'); duck(0.1, 1.5);
+    run.hp = 0; bank(); store('run', null); saved = null; state = 'dead'; uiLock = 1.5; P.dt = 0; snd('dead'); duck(0.1, 1.5);
     if (run.floor > best) { best = run.floor; try { localStorage.setItem('emberdeep-best', String(best)); } catch (e) {} }
     ring(P.x, P.y, 40, '#d9483b', 0.6);
   }
@@ -1396,17 +1400,97 @@ function pickWeapon(take) {
   gainXp(take ? 0 : 5);
 }
 
+/* ---------- menus: start screen, pause, settings, help and records ---------- */
+const OPT = { mus: 4, fx: 4, shake: 1, nums: 1, size: 1, left: 0 }, store = (k, v) => { try { if (v === null) localStorage.removeItem('emberdeep-' + k); else localStorage.setItem('emberdeep-' + k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} }, fetchJ = k => { try { return JSON.parse(localStorage.getItem('emberdeep-' + k)); } catch (e) { return null; } };
+let life = { runs: 0, wins: 0, kills: 0, boss: 0, dmg: 0, max: 0, time: 0 }, saved = null, backTo = 'title', menuI = 0, menuAt = 0, wipe = 0;
+const MENUS = ['title', 'pause', 'settings', 'help', 'records'], inGame = () => !!run && run.hp > 0 && !['title', 'hero', 'map', 'dead', 'win'].includes(state);
+function go(st) { state = st; menuI = 0; menuAt = time; uiLock = 0.15; wipe = 0; snd('tick'); for (const k in held) held[k] = 0; }
+// totals over every run: only what is new since the last time is added
+function bank() {
+  if (!run) return; const st = run.st, now = { kills: run.kills, boss: st.boss, dmg: st.melee + st.bow + st.abil + st.pal + st.armor, time: st.time }, was = run.banked || {};
+  for (const k in now) life[k] += now[k] - (was[k] || 0); life.max = Math.max(life.max, st.max); run.banked = now; store('life', life);
+}
+function saveRun() { if (!run || run.hp <= 0) return; bank(); store('run', run); saved = { floor: run.floor, hero: run.hero }; }
+function loadRun(r) {
+  run = { hero: 'warden', regen: 0, focus: 1, palp: 1, pals: [], st: newStats(), mw: { id: 'sword', t: 0 }, bw: { id: 'bow', t: 0 }, ar: { id: 'cloth', t: 0 }, ...r }; run.st = { ...newStats(), ...run.st }; if (!HEROES[run.hero]) run.hero = 'warden'; startFloor();
+}
+function resume() { const r = fetchJ('run'); if (!r || !(r.hp > 0) || !(r.floor > 0)) { saved = null; store('run', null); snd('nope'); return; } loadRun(r); snd('begin'); gainXp(0); }
+function quit() { saveRun(); run = null; boss = null; go('title'); }
+const menuItems = () => state === 'pause' ? [['RESUME', '#6cc04f', () => { state = 'play'; P.inv = Math.max(P.inv, 0.4); snd('tick'); }], ['SETTINGS', '#8fe0ea', () => { backTo = 'pause'; go('settings'); }], ['HOW TO PLAY', '#f7d354', () => { backTo = 'pause'; go('help'); }], ['SAVE AND QUIT', '#f08a7a', quit]]
+  : [...(saved ? [['CONTINUE   FLOOR ' + saved.floor, '#6cc04f', resume]] : []), [saved ? 'NEW GAME' : 'START', '#f08a3c', () => go('hero')], ['HOW TO PLAY', '#f7d354', () => { backTo = 'title'; go('help'); }], ['RECORDS', '#d49aff', () => go('records')], ['SETTINGS', '#8fe0ea', () => { backTo = 'title'; go('settings'); }]];
+const menuRect = i => {
+  const n = menuItems().length, h = 18, g = 4, all = n * (h + g) - g, w = 124;
+  if (state === 'pause') return { x: (VW - w) >> 1, y: (VH >> 1) - (all >> 1) + 10 + i * (h + g), w, h };
+  if (wide()) return { x: (VW >> 1) + 34, y: Math.min(VH - all - 5, Math.max(8, (VH >> 1) - 84) + 46 + ((114 - all) >> 1)) + i * (h + g), w, h };
+  return { x: (VW - w) >> 1, y: Math.min(VH - all - 5, Math.max(8, (VH >> 1) - 84) + 120) + i * (h + g), w, h };
+};
+function drawMenuList() {
+  menuItems().forEach(([t, c], i) => {
+    const r = menuRect(i), on = i === menuI && !touch, sl = calm ? 0 : Math.round(Math.max(0, 1 - (time - menuAt) * 3.5 + i * 0.25) ** 2 * 90), x = r.x + sl, first = !i;
+    panel(x, r.y, r.w, r.h, on || first ? '#33284a' : '#1d1729', on || (first && Math.floor(time * 2) % 2) ? c : '#56496e'); ctx.fillStyle = c; ctx.fillRect(x + 2, r.y + 2, 3, r.h - 4); text(t, x + 12, r.y + 7, '#f4ede0'); ctx.fillStyle = c; for (let k = 0; k < 3; k++) ctx.fillRect(x + r.w - 9 + k, r.y + 6 + k, 1, r.h - 12 - k * 2);
+  });
+}
+// settings: one row each; the first two have a minus and a plus
+const SETS = [['mus', 'MUSIC'], ['fx', 'SOUND EFFECTS'], ['shake', 'SCREEN SHAKE', ['OFF', 'ON']], ['nums', 'DAMAGE NUMBERS', ['OFF', 'ON']], ['size', 'BUTTON SIZE', ['SMALL', 'NORMAL', 'BIG']], ['left', 'ATTACK BUTTONS', ['ON THE RIGHT', 'ON THE LEFT']], ['wipe', 'ERASE ALL PROGRESS']];
+const setRect = i => { const w = Math.min(VW - 12, 280), h = Math.min(21, Math.floor((VH - 32) / SETS.length)); return { x: (VW - w) >> 1, y: 27 + i * h, w, h: h - 3 }; };
+const backRect = () => ({ x: 3, y: 3, w: 44, h: 15 });
+function applyOpt() {
+  store('opt', OPT); resize(); if (!au) return; const t = ac.currentTime; au.main.gain.setTargetAtTime(sndMode === 2 ? 0 : 1, t, 0.03); au.mus.gain.setTargetAtTime(sndMode ? 0 : MUSIC * OPT.mus / 4, t, 0.08); if (song) song.send.gain.setTargetAtTime(0.3 * OPT.mus / 4, t, 0.08);
+}
+function change(i, d) { // d: -1 or 1
+  const [k, , v] = SETS[i];
+  if (k === 'wipe') { if (inGame()) { snd('nope'); return; } if (!wipe) { wipe = 1; snd('nope'); return; } best = 0; saved = null; run = null; life = { runs: 0, wins: 0, kills: 0, boss: 0, dmg: 0, max: 0, time: 0 }; store('best', null); store('run', null); store('life', null); wipe = 2; snd('smash'); return; }
+  if (k === 'mus' || k === 'fx') { if (sndMode === 2 || (sndMode && k === 'mus')) { sndMode = 0; store('sound', '0'); } OPT[k] = clamp(OPT[k] + d, 0, 5); } else OPT[k] = (OPT[k] + 1) % v.length;
+  applyOpt(); snd(k === 'fx' ? 'hit' : 'tick');
+}
+function goBack() { const b = state === 'records' || state === 'hero' ? 'title' : state === 'map' ? 'hero' : backTo; go(b === 'pause' && !run ? 'title' : b); }
+function menuTap(x, y) {
+  const b = backRect(); if (state !== 'title' && state !== 'pause' && inRect(x, y, { x: 0, y: 0, w: b.w + 8, h: b.h + 8 })) { goBack(); return true; }
+  if (state === 'title' || state === 'pause') { const L = menuItems(); for (let i = 0; i < L.length; i++) if (inRect(x, y, menuRect(i))) { L[i][2](); return true; } }
+  if (state === 'settings') for (let i = 0; i < SETS.length; i++) { const r = setRect(i); if (inRect(x, y, { ...r, h: r.h + 3 })) { if (i < 2) { if (x > r.x + r.w - 100) change(i, x > r.x + r.w - 50 ? 1 : -1); } else change(i, 1); return true; } }
+  return false;
+}
+function menuKey(k) {
+  if (k === 'Escape') { if (state === 'pause') menuItems()[0][2](); else if (state !== 'title') goBack(); return; }
+  const n = state === 'settings' ? SETS.length : state === 'title' || state === 'pause' ? menuItems().length : 0, enter = k === 'Enter' || k === ' ';
+  if (!n) { if (enter) goBack(); return; }
+  if (k === 'ArrowDown' || k === 's') { menuI = (menuI + 1) % n; snd('tick'); } else if (k === 'ArrowUp' || k === 'w') { menuI = (menuI + n - 1) % n; snd('tick'); }
+  else if (state === 'settings') { if (enter || k === 'ArrowRight' || k === 'd') change(menuI, 1); else if (k === 'ArrowLeft' || k === 'a') change(menuI, -1); } else if (enter) menuItems()[menuI][2]();
+}
+const drawBack = () => { const r = backRect(); panel(r.x, r.y, r.w, r.h, '#33284a', '#8b7ba6'); ctx.fillStyle = '#f4ede0'; for (let k = 0; k < 3; k++) ctx.fillRect(r.x + 5 + k, r.y + 7 - k, 1, 1 + k * 2); text('BACK', r.x + 14, r.y + 5); };
+function drawMenu() { // the darker pages that sit on top of the start screen or the game
+  ctx.fillStyle = state === 'pause' ? 'rgba(8,5,16,.72)' : 'rgba(8,5,16,.9)'; ctx.fillRect(0, 0, VW, VH); const cx = VW >> 1;
+  if (state === 'pause') { text('PAUSED', cx, menuRect(0).y - 24, '#f7b23c', 3, true); drawMenuList(); return; }
+  drawBack(); text({ settings: 'SETTINGS', help: 'HOW TO PLAY', records: 'RECORDS' }[state], cx, 7, '#f7b23c', 2, true);
+  if (state === 'settings') SETS.forEach(([k, t, v], i) => {
+    const r = setRect(i), y = r.y + ((r.h - 5) >> 1), R0 = r.x + r.w, on = !touch && menuI === i; panel(r.x, r.y, r.w, r.h, '#1d1729', on ? '#f7d354' : '#3b3350'); text(t, r.x + 7, y, k === 'wipe' ? '#f08a7a' : '#f4ede0');
+    if (i < 2) { const val = sndMode === 2 || (sndMode && !i) ? 0 : OPT[k]; for (const [x, s] of [[R0 - 96, '-'], [R0 - 22, '+']]) { ctx.fillStyle = '#463c5e'; ctx.fillRect(x, r.y + 2, 20, r.h - 4); text(s, x + 9, y, '#f4ede0'); } for (let j = 0; j < 5; j++) { ctx.fillStyle = j < val ? '#6cc04f' : '#3b3350'; ctx.fillRect(R0 - 70 + j * 9, r.y + 4, 7, r.h - 8); } }
+    else { const s = k === 'wipe' ? (inGame() ? 'FROM THE START SCREEN' : wipe === 2 ? 'ERASED' : wipe ? 'TAP AGAIN TO ERASE' : '') : v[OPT[k]]; text(s, R0 - 7 - s.length * 4, y, k === 'wipe' ? '#d9483b' : OPT[k] || v.length !== 2 || k === 'left' ? '#6cc04f' : '#9aa3ad'); }
+  });
+  else if (state === 'help') {
+    const A = touch ? [['stick', 'THUMB STICK', 'WALK AROUND'], [S.sword, 'BIG BUTTON', 'HIT WITH YOUR WEAPON'], [S.bow, 'BOW', 'SHOOT, USES ARROWS'], [S.icRoll, 'ARROWS', 'ROLL PAST DANGER'], [S.icPot, 'POTION', 'HEALS, THEN REFILLS'], [ICO[heroSel], 'ABILITY', 'YOUR HERO\'S BIG MOVE'.replace("'", '')], [ICO.bag, 'BAG', 'UPGRADES, STATS, MENU']]
+      : [['stick', 'WASD OR ARROWS', 'WALK AROUND'], [S.sword, 'J OR SPACE', 'HIT WITH YOUR WEAPON'], [S.bow, 'K', 'SHOOT, USES ARROWS'], [S.icRoll, 'L OR SHIFT', 'ROLL PAST DANGER'], [S.icPot, 'Q', 'POTION, THEN REFILLS'], [ICO[heroSel], 'E', 'YOUR HEROS BIG MOVE'], [ICO.bag, 'I BAG, ESC PAUSE', 'UPGRADES AND STATS']];
+    const T = [['FIND THE STAIRS', 'TO REACH THE NEXT FLOOR'], ['EVERY THIRD FLOOR', 'HAS A BOSS GUARDING THEM'], ['RED CIRCLES', 'MEAN MOVE, FAST!'], ['SHARDS ARE MONEY', 'SPEND THEM IN YOUR BAG'], ['FREE CAGED FRIENDS', 'AND THEY FIGHT FOR YOU'], ['YOUR RUN IS SAVED', 'AT THE START OF EACH FLOOR']];
+    const W = wide(), h = W ? Math.min(23, Math.floor((VH - 30) / 7)) : 19, x = W ? cx - 156 : 8;
+    A.forEach(([ic, a, d], i) => { const y = 28 + i * h; ctx.fillStyle = '#2a2239'; ctx.fillRect(x, y, 18, h - 2); if (ic === 'stick') { disc(x + 9, y + (h >> 1) - 1, 6, '#56496e'); disc(x + 9 + Math.round(Math.cos(time * 3) * 2), y + (h >> 1) - 1 + Math.round(Math.sin(time * 3) * 2), 3, '#c9bcdc'); } else ctx.drawImage(ic, x + 9 - (ic.width >> 1), y + ((h - 2 - ic.height) >> 1)); text(a, x + 23, y + (h >> 1) - 8, '#f7d354'); text(d, x + 23, y + (h >> 1), '#d5dae0'); });
+    T.forEach(([a, d], i) => { const y = W ? 28 + i * Math.floor(h * 7 / 6) : 34 + 7 * h + i * 18, X = W ? cx + 20 : 8; if (y > VH - 14) return; ctx.fillStyle = '#f08a3c'; ctx.fillRect(X, y + 3, 2, 12); text(a, X + 7, y + 2, '#8fe0ea'); text(d, X + 7, y + 10, '#d5dae0'); });
+  } else {
+    const L = [['DEEPEST FLOOR', best || '-', '#8fe0ea'], ['RUNS STARTED', life.runs, '#f4ede0'], ['TIMES WON', life.wins, '#f7d354'], ['MONSTERS SLAIN', num(life.kills), '#f08a3c'], ['BOSSES BEATEN', life.boss, '#d49aff'], ['TOTAL DAMAGE', num(life.dmg), '#f08a3c'], ['BIGGEST HIT', num(life.max), '#f7d354'], ['TIME PLAYED', Math.floor(life.time / 3600) + ':' + String(Math.floor(life.time / 60) % 60).padStart(2, '0') + ':' + String(Math.floor(life.time % 60)).padStart(2, '0'), '#6cc04f']];
+    const w = Math.min(VW - 12, 230), x = (VW - w) >> 1, h = Math.min(18, Math.floor((VH - 34) / L.length)); L.forEach(([a, v, c], i) => { const y = 29 + i * h; ctx.fillStyle = i % 2 ? '#1d1729' : '#241c33'; ctx.fillRect(x, y, w, h); text(a, x + 8, y + ((h - 5) >> 1), '#9aa3ad'); v = String(v); text(v, x + w - 8 - v.length * 4, y + ((h - 5) >> 1), c); });
+  }
+}
+
 /* ---------- input ---------- */
 const keys = {}, held = { atk: 0, bow: 0, roll: 0, pot: 0, ab: 0 }, joy = { x: 0, y: 0, id: null, ox: 0, oy: 0, cx: 0, cy: 0 }, ptr = new Map();
 let turned = false;
 let touch = matchMedia('(pointer:coarse)').matches;
 // on an upright phone the whole game is turned a quarter, so touches are turned back
 function vpos(e) { const r = cv.getBoundingClientRect(); if (turned) return [(e.clientY - r.top) / SC, (r.right - e.clientX) / SC]; return [(e.clientX - r.left) / SC, (e.clientY - r.top) / SC]; }
-const wide = () => VW >= 330;
+const wide = () => VW >= 316;
 const cardRect = (i, n = 3) => {
   if (wide()) { const g = 8, w = Math.min(n === 2 ? 150 : 126, Math.floor((VW - 16 - g * (n - 1)) / n)); return { x: ((VW - w * n - g * (n - 1)) >> 1) + i * (w + g), y: (VH >> 1) - 32, w, h: 56 }; }
   const w = Math.min(VW - 16, 176); return { x: (VW - w) >> 1, y: (VH >> 1) - 42 + i * 34, w, h: 30 }; };
-const sndRect = () => ({ x: VW - 100, y: 1, w: 44, h: 14 });
+const sndRect = () => state === 'title' ? { x: 2, y: VH - 16, w: 46, h: 16 } : { x: VW - 100, y: 1, w: 44, h: 14 };
 const inRect = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 const reached = () => Math.min(5, ((best - 1) / 3) | 0); // the deepest area you may start from
 const mapRect = i => { const c = wide() ? 3 : 1, w = Math.min(124, Math.floor((VW - 12 - (c - 1) * 6) / c)), h = c === 3 ? 52 : Math.min(40, Math.floor((VH - 40) / 6) - 3); return { x: ((VW - w * c - 6 * (c - 1)) >> 1) + (i % c) * (w + 6), y: (c === 3 ? (VH >> 1) - 44 : 30) + Math.floor(i / c) * (h + (c === 3 ? 7 : 3)), w, h }; };
@@ -1415,8 +1499,8 @@ let shakeCard = 0, shakeI = 0;
 function uiTap(x, y) {
   if (uiLock > 0) return;
   const was = state;
-  if (state === 'title') { state = 'hero'; uiLock = 0.25; snd('tick'); }
-  else if (state === 'hero') HK.forEach((id, i) => { if (inRect(x, y, heroRect(i))) pickHero(id); });
+  if (MENUS.includes(state) || state === 'hero' || state === 'map') { if (menuTap(x, y) || MENUS.includes(state)) return; }
+  if (state === 'hero') HK.forEach((id, i) => { if (inRect(x, y, heroRect(i))) pickHero(id); });
   else if (state === 'bag') bagTap(x, y);
   else if (state === 'dead') { state = 'map'; uiLock = 0.25; snd('tick'); }
   else if (state === 'win') descend();
@@ -1429,11 +1513,11 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault(); audio();
   if (e.pointerType === 'touch' && !touch) { touch = true; resize(); }
   const [x, y] = vpos(e);
-  if ((state === 'play' || state === 'title' || state === 'map' || state === 'hero') && inRect(x, y, sndRect())) { setSound((sndMode + 1) % 3); return; }
+  if ((state === 'play' || state === 'title' || state === 'map' || state === 'hero' || state === 'pause') && inRect(x, y, sndRect())) { setSound((sndMode + 1) % 3); return; }
   if (state !== 'play') { uiTap(x, y); return; }
   { const r = bagRect(); if (inRect(x, y, { x: r.x - 2, y: 0, w: r.w + 6, h: r.h + 7 })) { openBag(); return; } }
   if (touch) for (const b of BTN) if (Math.hypot(x - b.x, y - b.y) < b.r + 5) { held[b.id] = 1; ptr.set(e.pointerId, b.id); return; }
-  if (x < VW / 2 && joy.id === null) { joy.id = e.pointerId; joy.ox = joy.cx = x; joy.oy = joy.cy = y; }
+  if ((x < VW / 2) !== !!OPT.left && joy.id === null) { joy.id = e.pointerId; joy.ox = joy.cx = x; joy.oy = joy.cy = y; }
   else { held.atk = 1; ptr.set(e.pointerId, 'atk'); }
 });
 cv.addEventListener('pointermove', e => {
@@ -1451,10 +1535,13 @@ cv.addEventListener('pointerup', release); cv.addEventListener('pointerup', audi
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (k.startsWith('Arrow') || k === ' ' || (k === 'Tab' && (state === 'play' || state === 'bag'))) e.preventDefault();
+  if (k.startsWith('Arrow') || k === ' ' || MENUS.includes(state) && k === 'Enter' || (k === 'Tab' && (state === 'play' || state === 'bag'))) e.preventDefault();
   if (e.repeat) return;
   keys[k] = 1; audio();
-  if (state === 'map' && uiLock <= 0 && (('123456'.includes(k) && k.length === 1) || k === 'Enter')) startArea(k === 'Enter' ? 0 : +k - 1);
+  if (MENUS.includes(state)) { menuKey(k); if (k === 'm') setSound((sndMode + 1) % 3); return; }
+  if (k === 'Escape' && (state === 'hero' || state === 'map')) goBack();
+  else if (k === 'Escape' && state === 'play' || k === 'p' && state === 'play') go('pause');
+  else if (state === 'map' && uiLock <= 0 && (('123456'.includes(k) && k.length === 1) || k === 'Enter')) startArea(k === 'Enter' ? 0 : +k - 1);
   else if (state === 'hero' && uiLock <= 0 && (('12345'.includes(k) && k.length === 1) || k === 'Enter')) pickHero(k === 'Enter' ? heroSel : HK[+k - 1]);
   else if (state === 'bag') { if ('123'.includes(k) && k.length === 1) upgrade(['mw', 'bw', 'ar'][+k - 1]); else if (k === 'i' || k === 'Tab' || k === 'Escape' || k === 'Enter') shutBag(); }
   else if (state === 'play' && (k === 'i' || k === 'Tab')) openBag();
@@ -1471,6 +1558,7 @@ function resize() {
   turned = touch && sh > sw; // always play sideways on a phone, even with rotation locked
   const w = turned ? sh : sw, h = turned ? sw : sh;
   SC = Math.max(1, Math.round(Math.min(w, h) / 195));
+  if (SC > 2 && w > h) SC = Math.max(2, Math.min(SC, Math.floor(w / 330))); // keep room for side by side menus
   VW = Math.ceil(w / SC); VH = Math.ceil(h / SC);
   cv.width = darkCv.width = VW; cv.height = darkCv.height = VH; cv.style.width = VW * SC + 'px'; cv.style.height = VH * SC + 'px';
   cv.style.transform = turned ? `translateX(${sw}px) rotate(90deg)` : '';
@@ -1481,6 +1569,7 @@ function resize() {
     { id: 'roll', x: VW - 78, y: VH - 66, r: 16, ic: S.icRoll },
     { id: 'pot', x: VW - 32, y: VH - 86, r: 14, ic: S.icPot },
     { id: 'ab', x: VW - 72, y: VH - 105, r: 16 }];
+  const k = Math.min([0.85, 1, 1.2][OPT.size], Math.max(0.85, (VH - 38) / 121)); for (const b of BTN) { b.x = Math.round(VW - (VW - b.x) * k); b.y = Math.round(VH - (VH - b.y) * k); b.r = Math.round(b.r * k); if (OPT.left) b.x = VW - b.x; }
 }
 addEventListener('resize', resize);
 
@@ -1787,13 +1876,13 @@ function update(dt) {
     snd('chest');
   }
   if (state === 'play' && exit.open && Math.hypot(exit.x - p.x, exit.y - p.y) < 9) {
-    if (run.floor === 18 && !run.won) { run.won = true; state = 'win'; uiLock = 1; snd('win'); return; }
+    if (run.floor === 18 && !run.won) { run.won = true; life.wins++; saveRun(); state = 'win'; uiLock = 1; snd('win'); return; }
     descend();
   }
 }
 function descend() {
   run.floor++; run.hp = Math.min(run.maxhp, run.hp + Math.round(run.maxhp * 0.2));
-  snd('stairs'); startFloor();
+  snd('stairs'); startFloor(); saveRun();
 }
 
 /* ---------- drawing ---------- */
@@ -1836,7 +1925,7 @@ function drawWin() {
 }
 let titleCv = null;
 function drawTitle() {
-  const cx = VW >> 1, top = Math.max(8, (VH >> 1) - 84), B = BIOMES[0];
+  const mx = VW >> 1, cx = wide() ? mx - 72 : mx, top = Math.max(8, (VH >> 1) - 84), lt = Math.round(top - (calm ? 0 : Math.max(0, 1 - time * 1.5) ** 2 * 70)), B = BIOMES[0];
   if (!titleCv || titleCv.width !== VW || titleCv.height !== VH) { // a crypt hall, painted once
     titleCv = document.createElement('canvas'); titleCv.width = VW; titleCv.height = VH; const g = titleCv.getContext('2d');
     map = new Uint8Array(MW * MH).fill(1); const fy = 20; for (let y = fy; y < MH; y++) for (let x = 0; x < MW; x++) map[y * MW + x] = 0;
@@ -1855,30 +1944,29 @@ function drawTitle() {
   for (let i = 0; i < 26; i++) { const u = (time * (0.05 + (i % 5) * 0.015) + h2(i, 3)) % 1; ctx.globalAlpha = Math.sin(u * 3.14); ctx.fillStyle = i % 3 ? '#f08a3c' : '#f7d354'; ctx.fillRect(Math.round(h2(i, 1) * VW + Math.sin(time + i) * 5), Math.round(VH * (1 - u)), 1, 1); }
   ctx.globalAlpha = 1;
   // logo, hot at the top and cooling down
-  text('EMBERDEEP', cx, top, '#c23b25', 4, true);
-  [['#ffe28a', 0, 7], ['#f7b23c', 7, 6], ['#f0762f', 13, 4]].forEach(([c, y, h]) => { ctx.save(); ctx.beginPath(); ctx.rect(0, top + y, VW, h); ctx.clip(); text('EMBERDEEP', cx, top, c, 4, true, false); ctx.restore(); });
-  ctx.fillStyle = 'rgba(13,10,20,.8)'; ctx.fillRect(cx - 45, top + 24, 90, 9);
-  text('A PIXEL DUNGEON CRAWL', cx, top + 26, '#f4ede0', 1, true);
+  text('EMBERDEEP', mx, lt, '#c23b25', 4, true);
+  [['#ffe28a', 0, 7], ['#f7b23c', 7, 6], ['#f0762f', 13, 4]].forEach(([c, y, h]) => { ctx.save(); ctx.beginPath(); ctx.rect(0, lt + y, VW, h); ctx.clip(); text('EMBERDEEP', mx, lt, c, 4, true, false); ctx.restore(); });
+  ctx.fillStyle = 'rgba(13,10,20,.8)'; ctx.fillRect(mx - 45, top + 24, 90, 9);
+  text('A PIXEL DUNGEON CRAWL', mx, top + 26, '#f4ede0', 1, true);
   look = lookOf('cloth', heroSel);
   const hk = heroFrame('down', 0, Math.floor(time * 4) & 3, time % 3.1 < 0.12);
   ctx.drawImage(hk, 0, 0, 40, 40, cx - 80, top + 104 - 156, 160, 160);
   const tu = Math.abs(Math.sin(time * 4)); put(slimeFrame(tu < 0.18 ? 3 : tu < 0.36 ? 1 : tu < 0.8 ? -2 : 0, 1, false), cx - 58, top + 104 - Math.max(0, tu - 0.18) * 8);
   put(alt(batFrame(Math.round(Math.sin(time * 15) * 3), false), true), cx + 56, top + 78 + Math.sin(time * 3) * 4);
   put(alt(boneFrame(Math.floor(time * 9) & 7, 0), true), cx + 58, top + 108);
-  if (Math.floor(time * 2) % 2) text(touch ? 'TAP TO DESCEND' : 'PRESS ENTER TO DESCEND', cx, top + 118, '#f7d354', 1, true);
-  if (best) text('DEEPEST FLOOR ' + best, cx, top + 130, '#8fe0ea', 1, true);
-  if (touch) { const q = Math.max(40, cx - 150), y = top + 118; text('LEFT THUMB', q, y, '#f4ede0', 1, true); text('MOVES', q, y + 8, '#9aa3ad', 1, true); text('RIGHT THUMB', VW - q, y, '#f4ede0', 1, true); text('FIGHTS', VW - q, y + 8, '#9aa3ad', 1, true); }
-  else { text('WASD MOVE   J SLASH   K BOW', cx, top + 146, '#9aa3ad', 1, true); text('L ROLL   Q POTION   E ABILITY   I BAG', cx, top + 154, '#9aa3ad', 1, true); }
+  if (wide()) { text(HEROES[heroSel].name, cx, top + 114, HEROES[heroSel].c, 1, true); if (best) text('DEEPEST FLOOR ' + best, cx, top + 124, '#8fe0ea', 1, true); }
+  if (!touch && wide()) text('ARROWS AND ENTER', cx, top + 136, '#9aa3ad', 1, true);
 }
 function render() {
-  if (state === 'title') { drawTitle(); drawSnd(); return; }
-  if (state === 'hero') { drawHeroes(); drawSnd(); return; }
-  if (state === 'map') { drawMap(); drawSnd(); return; }
+  if (state === 'title') { drawTitle(); drawMenuList(); drawSnd(); return; }
+  if (MENUS.includes(state) && !inGame()) { drawTitle(); drawMenu(); return; }
+  if (state === 'hero') { drawHeroes(); drawBack(); drawSnd(); return; }
+  if (state === 'map') { drawMap(); drawBack(); drawSnd(); return; }
   const B = tiles.B, p = P;
   ctx.fillStyle = B.t; ctx.fillRect(0, 0, VW, VH);
   const ww = MW * TS, wh = MH * TS;
   let cx = clamp(Math.round(cam.x - VW / 2), 0, Math.max(0, ww - VW)), cy = clamp(Math.round(cam.y - VH / 2), 0, Math.max(0, wh - VH));
-  if (shake > 0.5) { cx += ri(-1, 1) * Math.ceil(shake / 4); cy += ri(-1, 1) * Math.ceil(shake / 4); }
+  if (shake > 0.5 && OPT.shake && !calm) { cx += ri(-1, 1) * Math.ceil(shake / 4); cy += ri(-1, 1) * Math.ceil(shake / 4); }
 
   ctx.drawImage(ground, -cx, -cy);
   for (const l of lamps) {
@@ -2049,7 +2137,7 @@ function render() {
     for (let i = 1; i < 4; i++) { const n = i * 4; ctx.fillRect(0, 0, VW, n); ctx.fillRect(0, VH - n, VW, n); ctx.fillRect(0, n, n, VH - 2 * n); ctx.fillRect(VW - n, n, n, VH - 2 * n); }
   }
 
-  for (const t of texts) text(t.s, t.x - cx, t.y - cy, t.c, t.big ? 2 : 1, true);
+  for (const t of texts) if (OPT.nums || typeof t.s !== 'number') text(t.s, t.x - cx, t.y - cy, t.c, t.big ? 2 : 1, true);
   if (iris < 1) { // a new floor opens out from the hero
     const r = Math.round(iris * iris * Math.hypot(VW, VH)), X = Math.round(p.x - cx), Y = Math.round(p.y - cy); ctx.fillStyle = '#0d0a14';
     for (let y = 0; y < VH; y++) { const d = Math.abs(y - Y), w = d < r ? Math.round(Math.sqrt(r * r - d * d)) : 0; if (!w) ctx.fillRect(0, y, VW, 1); else { ctx.fillRect(0, y, X - w, 1); ctx.fillRect(X + w, y, VW, 1); } }
@@ -2058,6 +2146,7 @@ function render() {
   if (state === 'levelup') drawLevelUp();
   if (state === 'weapon') drawOffer();
   if (state === 'bag') drawBag();
+  if (MENUS.includes(state)) { drawMenu(); if (state === 'pause') drawSnd(); }
   if (state === 'win') drawWin();
   if (state === 'dead' && p.dt > 0.9) drawDead();
 }
@@ -2154,7 +2243,7 @@ function drawHud() {
       const ic = b.id === 'atk' ? S[run.mw.id] : b.id === 'bow' ? S[run.bw.id] : b.id === 'ab' ? ICO[run.hero] : b.ic;
       ctx.globalAlpha = 0.9; ctx.drawImage(ic, Math.round(b.x - ic.width / 2), Math.round(b.y - ic.height / 2)); ctx.globalAlpha = 0.55;
     }
-    const on = joy.id !== null, jx = on ? joy.ox : 48, jy = on ? joy.oy : VH - 46, kx = on ? joy.cx : jx, ky = on ? joy.cy : jy; // rests here, moves to your thumb
+    const on = joy.id !== null, jx = on ? joy.ox : OPT.left ? VW - 48 : 48, jy = on ? joy.oy : VH - 46, kx = on ? joy.cx : jx, ky = on ? joy.cy : jy; // rests here, moves to your thumb
     ctx.globalAlpha = on ? 0.6 : 0.4; disc(Math.round(jx), Math.round(jy), 26, '#0d0a14'); disc(Math.round(jx), Math.round(jy), 24, '#2a2239'); disc(Math.round(kx), Math.round(ky), 11, '#0d0a14'); disc(Math.round(kx), Math.round(ky), 10, on ? '#c9bcdc' : '#8b7ba6');
     ctx.fillStyle = '#8b7ba6'; for (const [x, y] of [[0, -19], [0, 19], [-19, 0], [19, 0]]) ctx.fillRect(Math.round(jx + x) - 1, Math.round(jy + y) - 1, 3, 3);
     ctx.globalAlpha = 1;
@@ -2215,14 +2304,15 @@ function loop(t) {
   requestAnimationFrame(loop);
 }
 function start(d) {
+  { const o = fetchJ('opt'), l = fetchJ('life'), r = fetchJ('run'); if (o) for (const k in OPT) if (Number.isInteger(o[k])) OPT[k] = clamp(o[k], 0, k === 'mus' || k === 'fx' ? 5 : k === 'size' ? 2 : 1); if (l) for (const k in life) life[k] = +l[k] || 0; if (r && r.hp > 0 && r.floor > 0) saved = { floor: r.floor, hero: r.hero }; }
   try { best = +localStorage.getItem('emberdeep-best') || 0; sndMode = clamp(+localStorage.getItem('emberdeep-sound') || 0, 0, 2); heroSel = localStorage.getItem('emberdeep-hero') || 'warden'; if (!HEROES[heroSel]) heroSel = 'warden'; } catch (e) {}
   resize();
   // a republish reloads the page: carry the run over and rebuild its floor
-  if (d && d.run && d.run.hp > 0 && d.run.floor > 0) { run = { hero: 'warden', regen: 0, focus: 1, palp: 1, pals: [], st: newStats(), mw: { id: 'sword', t: 0 }, bw: { id: 'bow', t: 0 }, ar: { id: 'cloth', t: 0 }, ...d.run }; run.st = { ...newStats(), ...run.st }; if (!HEROES[run.hero]) run.hero = 'warden'; startFloor(); }
+  if (d && d.run && d.run.hp > 0 && d.run.floor > 0) loadRun(d.run);
   requestAnimationFrame(loop);
 }
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => (state === 'play' || state === 'levelup' || state === 'weapon' || state === 'bag') && run ? { run } : {});
+if (hot && hot.snapshot) hot.snapshot(() => inGame() ? { run } : {});
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 window.__emberdeep = { get state() { return state; }, get run() { return run; }, get hero() { return P; }, get enemies() { return enemies; } };
 </script>
